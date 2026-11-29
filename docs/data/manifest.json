@@ -1,0 +1,551 @@
+{
+  "generatedAt": "2026-11-29T12:40:15Z",
+  "generatedAtJst": "2026-11-29 21:40 JST",
+  "defaultSource": "oisst",
+  "sources": [
+    {
+      "id": "oisst",
+      "label": "NOAA OISST v2.1（0.25度グリッド, 1981年9月〜）",
+      "shortLabel": "NOAA OISST v2.1",
+      "datasetStart": "1981-09-01",
+      "resolutionDeg": 0.25
+    },
+    {
+      "id": "mur",
+      "label": "GHRSST MUR（0.01度=約1kmグリッド, 2002年6月〜）",
+      "shortLabel": "GHRSST MUR",
+      "datasetStart": "2002-06-01",
+      "resolutionDeg": 0.01
+    }
+  ],
+  "latestBySource": {
+    "oisst": "2025-08-31",
+    "mur": "2026-05-31"
+  },
+  "plants": [
+    {
+      "id": "tomari",
+      "name": "泊",
+      "en": "Tomari",
+      "lat": 43.0392,
+      "lon": 140.5147,
+      "color": "#3fc1c9",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 43.125,
+          "actualLon": 140.375,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 43.04,
+          "actualLon": 140.49,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（43.0392, 140.5147）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（43.0400, 140.4900）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "higashidori",
+      "name": "東通",
+      "en": "Higashidori",
+      "lat": 41.1875,
+      "lon": 141.3839,
+      "color": "#4a8fe0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 41.125,
+          "actualLon": 141.125,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 41.19,
+          "actualLon": 141.4,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "onagawa",
+      "name": "女川",
+      "en": "Onagawa",
+      "lat": 38.4,
+      "lon": 141.5,
+      "color": "#7b7fe0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 38.375,
+          "actualLon": 141.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 38.4,
+          "actualLon": 141.48,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（38.4000, 141.5000）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（38.4000, 141.4800）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "fukushima1",
+      "name": "福島第一",
+      "en": "Fukushima Daiichi",
+      "lat": 37.4213,
+      "lon": 141.0328,
+      "color": "#e2544f",
+      "sources": {
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2022-05-31",
+          "count": 7303,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 37.42,
+          "actualLon": 141.05,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "fukushima2",
+      "name": "福島第二",
+      "en": "Fukushima Daini",
+      "lat": 37.3167,
+      "lon": 141.025,
+      "color": "#e08a4f",
+      "sources": {}
+    },
+    {
+      "id": "tokai2",
+      "name": "東海第二",
+      "en": "Tokai Daini",
+      "lat": 36.4644,
+      "lon": 140.6069,
+      "color": "#e0c04f",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 36.375,
+          "actualLon": 140.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 36.46,
+          "actualLon": 140.61,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "kashiwazaki",
+      "name": "柏崎刈羽",
+      "en": "Kashiwazaki-Kariwa",
+      "lat": 37.4292,
+      "lon": 138.6017,
+      "color": "#8fe04f",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 37.375,
+          "actualLon": 138.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 37.43,
+          "actualLon": 138.58,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（37.4292, 138.6017）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（37.4300, 138.5800）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "shika",
+      "name": "志賀",
+      "en": "Shika",
+      "lat": 37.0561,
+      "lon": 136.7228,
+      "color": "#4fe0a5",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 37.125,
+          "actualLon": 136.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 37.06,
+          "actualLon": 136.72,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "hamaoka",
+      "name": "浜岡",
+      "en": "Hamaoka",
+      "lat": 34.6217,
+      "lon": 138.1428,
+      "color": "#4fd4e0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 34.625,
+          "actualLon": 138.125,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 34.62,
+          "actualLon": 138.14,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "tsuruga",
+      "name": "敦賀",
+      "en": "Tsuruga",
+      "lat": 35.5544,
+      "lon": 135.9903,
+      "color": "#4fa5e0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.625,
+          "actualLon": 135.875,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 35.55,
+          "actualLon": 135.89,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（35.5544, 135.9903）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5500, 135.8900）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "mihama",
+      "name": "美浜",
+      "en": "Mihama",
+      "lat": 35.7042,
+      "lon": 135.9628,
+      "color": "#9a4fe0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.625,
+          "actualLon": 135.875,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 35.7,
+          "actualLon": 135.96,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "ohi",
+      "name": "大飯",
+      "en": "Ohi",
+      "lat": 35.5386,
+      "lon": 135.6497,
+      "color": "#e04f9a",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.625,
+          "actualLon": 135.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 35.54,
+          "actualLon": 135.63,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "takahama",
+      "name": "高浜",
+      "en": "Takahama",
+      "lat": 35.5219,
+      "lon": 135.5039,
+      "color": "#e04f6a",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.625,
+          "actualLon": 135.625,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 35.52,
+          "actualLon": 135.52,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "shimane",
+      "name": "島根",
+      "en": "Shimane",
+      "lat": 35.5386,
+      "lon": 132.9986,
+      "color": "#e0894f",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.625,
+          "actualLon": 132.875,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 35.56,
+          "actualLon": 133.0,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（35.5386, 132.9986）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5600, 133.0000）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "ikata",
+      "name": "伊方",
+      "en": "Ikata",
+      "lat": 33.4903,
+      "lon": 132.3097,
+      "color": "#c0e04f",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 33.375,
+          "actualLon": 132.375,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 33.49,
+          "actualLon": 132.29,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "genkai",
+      "name": "玄海",
+      "en": "Genkai",
+      "lat": 33.5228,
+      "lon": 129.8353,
+      "color": "#4fe0c0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 33.625,
+          "actualLon": 129.875,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 33.52,
+          "actualLon": 129.84,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    },
+    {
+      "id": "sendai",
+      "name": "川内",
+      "en": "Sendai",
+      "lat": 31.8342,
+      "lon": 130.1897,
+      "color": "#6a9ee0",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 31.875,
+          "actualLon": 130.125,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 31.83,
+          "actualLon": 130.17,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（31.8342, 130.1897）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（31.8300, 130.1700）のデータを代わりに使用しています。"
+        }
+      }
+    },
+    {
+      "id": "ohma",
+      "name": "大間",
+      "en": "Ohma (建設中)",
+      "lat": 41.2867,
+      "lon": 140.925,
+      "color": "#a8a8b8",
+      "sources": {}
+    },
+    {
+      "id": "maanshan",
+      "name": "台湾　第三原発",
+      "en": "Maanshan (Taiwan)",
+      "lat": 21.957,
+      "lon": 120.752,
+      "color": "#e8a33d",
+      "sources": {
+        "oisst": {
+          "startDate": "1981-09-01",
+          "endDate": "2025-08-31",
+          "count": 14877,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 21.875,
+          "actualLon": 120.875,
+          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-05-31",
+          "count": 8764,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 21.94,
+          "actualLon": 120.75,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+        }
+      }
+    }
+  ]
+}

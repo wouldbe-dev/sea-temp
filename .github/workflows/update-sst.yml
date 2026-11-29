@@ -1,0 +1,127 @@
+name: Update SST Data and Deploy Pages
+
+on:
+  schedule:
+    # 毎日 06:15 JST (21:15 UTC) に差分更新を実行
+    - cron: "15 21 * * *"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "取得するデータソース"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - oisst
+          - mur
+      plant:
+        description: "対象地点ID（カンマ区切り。空欄なら全地点）"
+        required: false
+        default: ""
+        type: string
+      full:
+        description: "全期間を再取得する（通常は false）"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - main
+    paths:
+      - "plants.json"
+      - "docs/index.html"
+      - "docs/robots.txt"
+      - "scripts/fetch_sst.py"
+      - ".github/workflows/update-sst.yml"
+
+concurrency:
+  group: sst-pages-pipeline
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    # HTML や robots.txt のみの変更プッシュ時はデータ取得をスキップ
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && contains(github.event.head_commit.modified, 'plants.json')) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.added, 'plants.json'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      commit_sha: ${{ steps.commit.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest SST data
+        env:
+          INPUT_SOURCE: ${{ inputs.source || 'all' }}
+          INPUT_PLANT: ${{ inputs.plant || '' }}
+          INPUT_FULL: ${{ inputs.full || false }}
+        run: |
+          ARGS="--source ${INPUT_SOURCE}"
+          if [ -n "${INPUT_PLANT}" ]; then
+            ARGS="${ARGS} --plant ${INPUT_PLANT}"
+          fi
+          if [ "${INPUT_FULL}" = "true" ]; then
+            ARGS="${ARGS} --full"
+          fi
+          python scripts/fetch_sst.py ${ARGS}
+
+      - name: Commit and push updated data
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore(data): update SST data ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-pages:
+    needs: [update-data]
+    if: always() && (needs.update-data.result == 'success' || needs.update-data.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout latest docs
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.update-data.outputs.commit_sha || github.sha }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

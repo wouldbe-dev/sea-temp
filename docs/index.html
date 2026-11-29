@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<title>原発近海 海水温モニター | NOAA OISST v2.1 / GHRSST MUR</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg-deep:#0a1520; --bg-panel:#0f2030; --bg-panel2:#132840; --bg-card:#16304a;
+  --line:#1e3a52; --line-strong:#2c4e6b; --ink:#e8f2fa; --ink-dim:#8fadc4; --ink-faint:#5c7891;
+  --accent:#3fc1c9; --accent-dim:#1e5a5f; --warn:#e8a33d; --danger:#e2544f;
+  --mono:'IBM Plex Mono','SF Mono',Consolas,monospace;
+  --sans:-apple-system,'Hiragino Sans','Yu Gothic',sans-serif; --r:6px;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans);}
+.wrap{max-width:1180px;margin:0 auto;}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:20px 24px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg, rgba(63,193,201,0.06), transparent);}
+.hdr h1{font-size:19px;font-weight:500;margin:0 0 4px;}
+.hdr .sub{font-size:12px;color:var(--ink-dim);font-family:var(--mono);}
+.hdr .src{text-align:right;font-size:11px;color:var(--ink-faint);line-height:1.6;}
+.hdr .src a{color:var(--accent);text-decoration:none;}
+.body-grid{display:grid;grid-template-columns:290px 1fr;}
+@media (max-width:820px){.body-grid{grid-template-columns:1fr;}}
+.panel-left{border-right:1px solid var(--line);padding:18px 16px;min-height:400px;}
+.panel-right{padding:18px 20px;min-width:0;}
+.section-label{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--ink-faint);margin:0 0 10px;font-weight:500;}
+.plant-list{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;}
+.plant-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);border:0.5px solid transparent;cursor:pointer;}
+.plant-item:hover{background:var(--bg-panel2);}
+.plant-item.active{background:var(--bg-card);border-color:var(--line-strong);}
+.plant-item.unavailable{opacity:0.55;}
+.plant-chip{width:11px;height:11px;border-radius:3px;flex-shrink:0;border:1px solid rgba(255,255,255,0.15);}
+.plant-name{font-size:13px;flex:1;min-width:0;}
+.plant-name .en{display:block;font-size:10px;color:var(--ink-faint);font-family:var(--mono);}
+.plant-badge{font-size:10px;color:var(--warn);font-family:var(--mono);margin-left:4px;}
+.plant-check{width:16px;height:16px;border-radius:3px;border:1px solid var(--line-strong);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.plant-check.on{background:var(--accent);border-color:var(--accent);}
+.plant-check.on::after{content:'';width:8px;height:5px;border-left:2px solid #0a1520;border-bottom:2px solid #0a1520;transform:rotate(-45deg) translate(1px,-1px);}
+.side-note{border-top:1px solid var(--line);padding-top:14px;font-size:11px;color:var(--ink-faint);line-height:1.65;}
+.side-note code{background:var(--bg-panel);padding:1px 5px;border-radius:3px;font-family:var(--mono);color:var(--ink-dim);}
+.btn{background:var(--bg-card);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 12px;font-size:12px;cursor:pointer;}
+.btn:hover{background:var(--bg-panel2);border-color:var(--accent-dim);}
+.btn.primary{background:var(--accent-dim);border-color:var(--accent);color:#d8f7f8;}
+.btn.primary:hover{background:#256b70;}
+.btn.small{padding:5px 9px;font-size:11px;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.controls-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+.ctl{display:flex;flex-direction:column;gap:4px;}
+.ctl label{font-size:10px;color:var(--ink-faint);text-transform:uppercase;}
+.ctl select,.ctl input[type=date]{background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);}
+.spacer{flex:1;}
+.status-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-dim);min-height:20px;margin-bottom:6px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);flex-shrink:0;}
+.dot.loading{background:var(--warn);animation:pulse 1s infinite;}
+.dot.ok{background:var(--accent);}
+.dot.err{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px;}
+.stat-card{background:var(--bg-panel2);border-radius:var(--r);padding:10px 12px;}
+.stat-card .lbl{font-size:10px;color:var(--ink-faint);text-transform:uppercase;margin-bottom:4px;}
+.stat-card .val{font-size:20px;font-weight:500;font-family:var(--mono);}
+.stat-card .val .unit{font-size:12px;color:var(--ink-dim);font-weight:400;}
+.chart-wrap{position:relative;width:100%;height:380px;margin-bottom:6px;}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-dim);margin:10px 0 4px;}
+.legend-item{display:flex;align-items:center;gap:6px;}
+.legend-sw{width:16px;height:2px;flex-shrink:0;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:380px;color:var(--ink-faint);text-align:center;gap:8px;}
+.empty-state .big{font-size:13px;color:var(--ink-dim);}
+.empty-state .small{font-size:11px;font-family:var(--mono);}
+.dl-row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;}
+.note{font-size:11px;color:var(--ink-faint);line-height:1.6;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);}
+.analysis-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 14px;border-bottom:1px solid var(--line);padding-bottom:0;}
+.tab-btn{background:transparent;border:none;color:var(--ink-faint);padding:8px 14px;font-size:12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab-btn:hover{color:var(--ink-dim);}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.analysis-panel{padding-top:4px;}
+.note code{background:var(--bg-panel);padding:1px 5px;border-radius:3px;font-family:var(--mono);}
+.err-box{background:rgba(226,84,79,0.1);border:1px solid rgba(226,84,79,0.3);border-radius:var(--r);padding:12px 14px;font-size:12px;color:#f0a5a2;line-height:1.6;margin-bottom:12px;}
+.err-box strong{color:#f5c5c2;}
+.warn-box{background:rgba(232,163,61,0.1);border:1px solid rgba(232,163,61,0.32);border-radius:var(--r);padding:10px 14px;font-size:12px;color:#f2cb8a;line-height:1.6;margin-bottom:12px;}
+.warn-box strong{color:#f8dfa8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>原発近海 海水温モニター</h1>
+      <div class="sub" id="headerSub">daily SST &middot; OISST v2.1 / GHRSST MUR &middot; 自動更新版</div>
+    </div>
+    <div class="src">
+      NOAA OISST v2.1 &amp; GHRSST MUR (NASA/JPL)<br>
+      via ERDDAP（GitHub Actions 毎日自動取得）<br>
+      <a href="https://psl.noaa.gov/data/gridded/data.noaa.oisst.v2.highres.html" target="_blank" rel="noopener">OISST情報 &#8599;</a>
+      /
+      <a href="https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1" target="_blank" rel="noopener">MUR情報 &#8599;</a>
+    </div>
+  </div>
+  <div class="body-grid">
+    <div class="panel-left">
+      <div class="section-label">観測点（原発）</div>
+      <div class="plant-list" id="plantList"></div>
+      <div class="side-note">
+        <div class="section-label" style="margin-bottom:6px;">地点の追加・編集</div>
+        観測点リストはリポジトリの <code>plants.json</code> で管理しています。地点を追加・変更すると、GitHub Actions が全期間の海水温データを自動取得してサイトへ反映します。
+      </div>
+    </div>
+    <div class="panel-right">
+      <div class="controls-row">
+        <div class="ctl">
+          <label>データソース</label>
+          <select id="dataSource"></select>
+        </div>
+        <div class="ctl"><label>開始日</label><input type="date" id="startDate"></div>
+        <div class="ctl"><label>終了日</label><input type="date" id="endDate"></div>
+        <div class="ctl">
+          <label>期間プリセット</label>
+          <select id="presetRange">
+            <option value="30">直近30日</option>
+            <option value="90" selected>直近90日</option>
+            <option value="365">直近1年</option>
+            <option value="1825">直近5年</option>
+            <option value="all">全期間</option>
+            <option value="custom">カスタム</option>
+          </select>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn primary" id="fetchBtn">海水温を表示</button>
+      </div>
+      <div class="status-bar"><span class="dot" id="statusDot"></span><span id="statusText">データを読み込んでいます...</span></div>
+      <div id="errBoxWrap"></div>
+      <div class="stat-row" id="statRow" style="display:none;"></div>
+      <div id="mapSection" style="display:none;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="section-label" style="margin:0;">採取ポイント（地図）</div>
+          <button class="btn small" id="toggleMapBtn">地図を隠す</button>
+        </div>
+        <div id="pointsMap" style="height:320px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line-strong);"></div>
+        <div class="legend-row" style="margin-top:8px;">
+          <div class="legend-item"><span style="width:12px;height:12px;border-radius:50%;background:#8fadc4;display:inline-block;"></span>指定した座標</div>
+          <div class="legend-item"><span style="width:12px;height:12px;border-radius:50%;background:#3fc1c9;display:inline-block;"></span>実際に取得した格子点</div>
+          <div class="legend-item"><span style="width:12px;height:12px;background:rgba(63,193,201,0.12);border:1.5px dashed #3fc1c9;display:inline-block;"></span>データの代表エリア（1グリッドセル）</div>
+        </div>
+      </div>
+      <div id="chartArea">
+        <div class="empty-state">
+          <div class="big">グラフを読み込み中です</div>
+          <div class="small">左の観測点を選択し、期間を指定して表示してください</div>
+        </div>
+      </div>
+      <div class="legend-row" id="legendRow"></div>
+      <div class="dl-row" id="dlRow" style="display:none;">
+        <button class="btn small" id="dlCsvBtn">CSVダウンロード</button>
+        <button class="btn small" id="dlPngBtn">グラフ画像(PNG)</button>
+      </div>
+
+      <div id="analysisSection" style="display:none;">
+        <div class="analysis-tabs" id="analysisTabs">
+          <button class="tab-btn active" data-tab="yearlyMax">年別最高水温</button>
+          <button class="tab-btn" data-tab="threshold">閾値超過日数</button>
+          <button class="tab-btn" data-tab="monthly">月別平均</button>
+          <button class="tab-btn" data-tab="dailyOverlay">日次推移（年別重ね）</button>
+          <button class="tab-btn" data-tab="climateRange">平年範囲との比較</button>
+        </div>
+
+        <div class="analysis-panel" id="panel-yearlyMax">
+          <div class="chart-wrap" style="height:320px;"><canvas id="yearlyMaxChart" role="img" aria-label="年別最高水温の推移とトレンド線"></canvas></div>
+          <div class="dl-row">
+            <button class="btn small" id="dlYearlyMaxCsvBtn">CSVダウンロード</button>
+            <button class="btn small" id="dlYearlyMaxPngBtn">グラフ画像(PNG)</button>
+          </div>
+        </div>
+
+        <div class="analysis-panel" id="panel-threshold" style="display:none;">
+          <div class="controls-row" style="border-bottom:none;padding-bottom:0;margin-bottom:10px;">
+            <div class="ctl">
+              <label>閾値（℃、カンマ区切りで複数可）</label>
+              <input type="text" id="thresholdInput" value="28,29,30" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:140px;">
+            </div>
+            <div class="ctl">
+              <label>表示形式</label>
+              <select id="thresholdMode">
+                <option value="count">日数</option>
+                <option value="rate">観測日数に対する超過率(%)</option>
+              </select>
+            </div>
+            <div class="spacer"></div>
+            <button class="btn small" id="applyThresholdBtn">再計算</button>
+          </div>
+          <div class="chart-wrap" style="height:320px;"><canvas id="thresholdChart" role="img" aria-label="閾値超過日数の年別推移"></canvas></div>
+          <div class="dl-row">
+            <button class="btn small" id="dlThresholdCsvBtn">CSVダウンロード</button>
+            <button class="btn small" id="dlThresholdPngBtn">グラフ画像(PNG)</button>
+          </div>
+          <div class="note" style="margin-top:8px;padding-top:8px;">
+            観測日数が少ない年（欠測が多い年）は日数が実態より少なく出ます。「超過率(%)」に切り替えると、その年の観測日数を分母にした割合で表示され、欠測年でも公平に比較できます。
+          </div>
+        </div>
+
+        <div class="analysis-panel" id="panel-monthly" style="display:none;">
+          <div class="chart-wrap" style="height:320px;"><canvas id="monthlyChart" role="img" aria-label="年別の月別平均水温の推移"></canvas></div>
+          <div class="dl-row">
+            <button class="btn small" id="dlMonthlyCsvBtn">CSVダウンロード</button>
+            <button class="btn small" id="dlMonthlyPngBtn">グラフ画像(PNG)</button>
+          </div>
+          <div class="note" style="margin-top:8px;padding-top:8px;">
+            直近4年だけを色付きの太線で強調し、それより前の年は薄いグレーで背景として重ねています。点線は全期間の平均です。複数地点を選んでいる場合は最初の1地点のみ表示されます。
+          </div>
+
+          <div class="controls-row" style="border-top:1px solid var(--line);padding-top:16px;margin-top:16px;border-bottom:none;padding-bottom:0;margin-bottom:0;">
+            <div class="ctl">
+              <label>月</label>
+              <select id="predictMonth">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8" selected>8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+            </div>
+            <div class="ctl">
+              <label>予測する閾値（℃）</label>
+              <input type="text" id="predictThreshold" value="30" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:80px;">
+            </div>
+            <div class="spacer"></div>
+            <button class="btn small primary" id="predictBtn">線形回帰で予測</button>
+          </div>
+          <div id="predictResult" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="analysis-panel" id="panel-dailyOverlay" style="display:none;">
+          <div class="chart-wrap" style="height:320px;"><canvas id="dailyOverlayChart" role="img" aria-label="日次水温の年別重ね表示"></canvas></div>
+          <div class="dl-row">
+            <button class="btn small" id="dlDailyOverlayCsvBtn">CSVダウンロード</button>
+            <button class="btn small" id="dlDailyOverlayPngBtn">グラフ画像(PNG)</button>
+          </div>
+          <div class="note" style="margin-top:8px;padding-top:8px;">
+            横軸を「月日」に揃え、日次データをそのまま年ごとに重ねて表示しています。月別平均タブと同様、直近4年だけを色付きの太線で強調し、それより前の年は薄いグレーで背景として重ねています。点線は全期間・同じ月日における平均です。複数地点を選んでいる場合は最初の1地点のみ表示されます。うるう年の2月29日は表示上、他の年と揃えるため一部の年で若干の水平方向のズレが生じます。
+          </div>
+        </div>
+
+        <div class="analysis-panel" id="panel-climateRange" style="display:none;">
+          <div class="controls-row" style="border-bottom:none;padding-bottom:0;margin-bottom:10px;flex-wrap:wrap;">
+            <div class="ctl">
+              <label>平年値1（開始年〜終了年）</label>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="number" id="baselineStartYear1" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:80px;">
+                <span style="color:var(--ink-faint);">〜</span>
+                <input type="number" id="baselineEndYear1" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:80px;">
+              </div>
+            </div>
+            <div class="ctl">
+              <label>平年値2（開始年〜終了年、任意）</label>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="number" id="baselineStartYear2" placeholder="未使用" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:80px;">
+                <span style="color:var(--ink-faint);">〜</span>
+                <input type="number" id="baselineEndYear2" placeholder="未使用" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:80px;">
+              </div>
+            </div>
+            <div class="ctl">
+              <label>直近何年分を強調表示するか</label>
+              <input type="number" id="recentYearsCount" value="3" min="1" max="8" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:70px;">
+            </div>
+            <div class="spacer"></div>
+            <button class="btn small" id="applyClimateRangeBtn">再計算</button>
+          </div>
+          <div class="chart-wrap" style="height:360px;"><canvas id="climateRangeChart" role="img" aria-label="全年の範囲と平年値、直近数年分の日次水温比較"></canvas></div>
+          <div class="dl-row">
+            <button class="btn small" id="dlClimateRangeCsvBtn">CSVダウンロード</button>
+            <button class="btn small" id="dlClimateRangePngBtn">グラフ画像(PNG)</button>
+          </div>
+          <div class="note" style="margin-top:8px;padding-top:8px;">
+            灰色の帯はデータがある全年の最小〜最大の範囲です。点線は指定した基準期間の平年値（2つまで同時表示可能、平年値2は空欄のままにすると非表示になります）。直近の指定した年数分は、色付きの太線で個別に表示されます。海外の気候機関（Copernicus/ECMWFなど）が公開している日次SST監視グラフと同じ形式です。複数地点を選んでいる場合は最初の1地点のみ表示されます。
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        本ページのデータは GitHub Actions により毎日自動で NOAA ERDDAP から差分取得し、静的JSON（確定済み過去データ <code>history.json</code> ＋直近データ <code>recent.json</code>）として公開しています。
+        欠測日はグラフ上で線が途切れます。ブラウザ内で一度読み込んだ地点データはメモリにキャッシュされるため、期間変更や分析タブの切り替えは即座に反映されます。
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let manifest = null;
+let availableSources = [];
+let currentSourceId = 'oisst';
+let plants = [];
+let selected = new Set();
+
+const seriesMemoryCache = new Map(); // key: `${sourceId}:${plantId}` -> { series:[{date,value}], meta }
+
+let chart = null;
+let yearlyMaxChartInstance = null;
+let thresholdChartInstance = null;
+let monthlyChartInstance = null;
+let dailyOverlayChartInstance = null;
+let climateRangeChartInstance = null;
+let pointsMapInstance = null;
+let mapVisible = true;
+let lastYearlyMaxTable = null;
+let lastThresholdTable = null;
+let lastMonthlyTable = null;
+let lastDailyOverlayTable = null;
+let lastClimateRangeTable = null;
+let lastResults = {};
+let lastActualCoords = {};
+let currentFetchController = null;
+
+function getCurrentSource(){
+  return availableSources.find(s=>s.id===currentSourceId) || {id:'oisst', datasetStart:'1981-09-01', resolutionDeg:0.25, label:'NOAA OISST v2.1'};
+}
+
+function fmtDate(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseISODate(iso){
+  const [y,m,d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function getLatestDateForSource(sourceId){
+  if(manifest && manifest.latestBySource && manifest.latestBySource[sourceId]){
+    return manifest.latestBySource[sourceId];
+  }
+  const end = new Date();
+  end.setDate(end.getDate() - 3);
+  return fmtDate(end);
+}
+
+function applyPresetDates(presetVal){
+  const src = getCurrentSource();
+  const latestISO = getLatestDateForSource(currentSourceId);
+  const startInput = document.getElementById('startDate');
+  const endInput = document.getElementById('endDate');
+
+  startInput.min = src.datasetStart;
+  endInput.min = src.datasetStart;
+  endInput.max = latestISO;
+  startInput.max = latestISO;
+
+  if(presetVal === 'custom') return;
+  endInput.value = latestISO;
+  if(presetVal === 'all'){
+    startInput.value = src.datasetStart;
+    return;
+  }
+  const days = parseInt(presetVal, 10);
+  const endDt = parseISODate(latestISO);
+  const startDt = new Date(endDt);
+  startDt.setDate(startDt.getDate() - days);
+  const startISO = fmtDate(startDt);
+  startInput.value = startISO < src.datasetStart ? src.datasetStart : startISO;
+}
+
+function setStatus(text, state){
+  document.getElementById('statusDot').className = 'dot' + (state ? ' '+state : '');
+  document.getElementById('statusText').textContent = text;
+}
+
+function showError(msg){
+  const htmlMsg = String(msg).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g, '<br>');
+  document.getElementById('errBoxWrap').innerHTML = `<div class="err-box"><strong>表示できませんでした。</strong><br><div style="margin-top:6px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;word-break:break-word;">${htmlMsg}</div></div>`;
+}
+
+function showNotice(msg){
+  const htmlMsg = String(msg).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g, '<br>');
+  document.getElementById('errBoxWrap').innerHTML = `<div class="warn-box"><strong>補足情報</strong><br><div style="margin-top:4px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;word-break:break-word;">${htmlMsg}</div></div>`;
+}
+
+function clearError(){
+  document.getElementById('errBoxWrap').innerHTML = '';
+}
+
+function renderPlantList(){
+  const list = document.getElementById('plantList');
+  list.innerHTML = '';
+  plants.forEach(p=>{
+    const srcMeta = p.sources ? p.sources[currentSourceId] : null;
+    const isAvail = Boolean(srcMeta && srcMeta.count > 0);
+    const row = document.createElement('div');
+    row.className = 'plant-item' + (selected.has(p.name) ? ' active' : '') + (isAvail ? '' : ' unavailable');
+    const badge = isAvail ? '' : '<span class="plant-badge">未取得</span>';
+    row.innerHTML = `<div class="plant-chip" style="background:${p.color}"></div>
+      <div class="plant-name">${p.name}${badge}<span class="en">${p.en} &middot; ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}</span></div>
+      <div class="plant-check ${selected.has(p.name)?'on':''}"></div>`;
+    row.addEventListener('click', ()=>{
+      if(selected.has(p.name)) selected.delete(p.name); else selected.add(p.name);
+      renderPlantList();
+    });
+    list.appendChild(row);
+  });
+}
+
+async function loadPlantFullSeries(plant, sourceId, signal){
+  const cacheKey = `${sourceId}:${plant.id}`;
+  if(seriesMemoryCache.has(cacheKey)){
+    return seriesMemoryCache.get(cacheKey);
+  }
+  const srcMeta = plant.sources ? plant.sources[sourceId] : null;
+  if(!srcMeta || !srcMeta.count){
+    return { series: [], meta: null };
+  }
+
+  const ver = encodeURIComponent((manifest && manifest.generatedAt) || '1');
+  const urls = [];
+  if(srcMeta.hasHistory) urls.push(`./data/${sourceId}/${plant.id}/history.json`);
+  if(srcMeta.hasRecent) urls.push(`./data/${sourceId}/${plant.id}/recent.json?v=${ver}`);
+
+  const responses = await Promise.all(urls.map(u => fetch(u, {signal}).then(r => {
+    if(!r.ok) throw new Error(`HTTP ${r.status} (${u})`);
+    return r.json();
+  })));
+
+  const byDate = new Map();
+  responses.forEach(payload => {
+    (payload.data || []).forEach(row => {
+      if(Array.isArray(row) && row.length === 2){
+        byDate.set(row[0], row[1]);
+      }
+    });
+  });
+
+  const series = Array.from(byDate.entries())
+    .sort((a,b) => a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0))
+    .map(([date, value]) => ({date, value}));
+
+  const entry = { series, meta: srcMeta };
+  seriesMemoryCache.set(cacheKey, entry);
+  return entry;
+}
+
+function computeStats(series){
+  if(!series.length) return null;
+  const vals = series.map(d=>d.value);
+  const latest = series[series.length-1];
+  const mean = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const max = Math.max(...vals);
+  const min = Math.min(...vals);
+  let delta7 = null;
+  if(series.length >= 8) delta7 = latest.value - series[series.length-8].value;
+  return {latest, mean, max, min, delta7, n: series.length};
+}
+
+function renderStats(resultsByPlant){
+  const row = document.getElementById('statRow');
+  row.innerHTML = ''; row.style.display = 'grid';
+  const names = Object.keys(resultsByPlant);
+  if(!names.length){ row.style.display='none'; return; }
+  names.forEach(name=>{
+    const plant = plants.find(p=>p.name===name);
+    const s = computeStats(resultsByPlant[name]);
+    if(!s || !plant) return;
+    const deltaTxt = s.delta7===null ? '&mdash;' : (s.delta7>=0?'+':'') + s.delta7.toFixed(2) + '&deg;';
+    const deltaColor = s.delta7===null ? 'var(--ink-dim)' : (s.delta7>0 ? 'var(--danger)' : (s.delta7<0 ? 'var(--accent)' : 'var(--ink-dim)'));
+    const actual = lastActualCoords[name];
+    const coordLine = actual
+      ? `指定 ${plant.lat.toFixed(3)}, ${plant.lon.toFixed(3)} → 実際の格子点 ${actual.lat.toFixed(3)}, ${actual.lon.toFixed(3)}`
+      : `${plant.lat.toFixed(3)}, ${plant.lon.toFixed(3)}`;
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<div class="lbl">${plant.name} &middot; 最新(${s.latest.date})</div>
+      <div class="val">${s.latest.value.toFixed(2)}<span class="unit">&deg;C</span></div>
+      <div style="font-size:11px;color:${deltaColor};margin-top:4px;font-family:var(--mono);">7日変化 ${deltaTxt}</div>
+      <div style="font-size:10px;color:var(--ink-faint);margin-top:6px;font-family:var(--mono);">${coordLine}</div>`;
+    row.appendChild(card);
+  });
+}
+
+function renderPointsMap(resultsByPlant){
+  const names = Object.keys(resultsByPlant);
+  const mapSection = document.getElementById('mapSection');
+  if(!names.length){ mapSection.style.display = 'none'; return; }
+
+  mapSection.style.display = 'block';
+  const mapEl = document.getElementById('pointsMap');
+  mapEl.style.display = mapVisible ? 'block' : 'none';
+  document.getElementById('toggleMapBtn').textContent = mapVisible ? '地図を隠す' : '地図を表示';
+  if(!mapVisible) return;
+
+  if(pointsMapInstance){ pointsMapInstance.remove(); pointsMapInstance = null; }
+
+  const bounds = [];
+  pointsMapInstance = L.map('pointsMap', {scrollWheelZoom: true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    maxZoom: 18
+  }).addTo(pointsMapInstance);
+
+  names.forEach(name=>{
+    const plant = plants.find(p=>p.name===name);
+    if(!plant) return;
+    const requested = [plant.lat, plant.lon];
+    bounds.push(requested);
+
+    L.circleMarker(requested, {
+      radius: 7, color:'#8fadc4', weight:2, fillColor:'#8fadc4', fillOpacity:0.5
+    }).addTo(pointsMapInstance).bindPopup(`<b>${name}</b><br>指定座標: ${plant.lat.toFixed(4)}, ${plant.lon.toFixed(4)}`);
+
+    const actual = lastActualCoords[name];
+    if(actual){
+      const actualPos = [actual.lat, actual.lon];
+      bounds.push(actualPos);
+      L.circleMarker(actualPos, {
+        radius: 7, color:'#3fc1c9', weight:2, fillColor:'#3fc1c9', fillOpacity:0.7
+      }).addTo(pointsMapInstance).bindPopup(`<b>${name}</b><br>実際の格子点: ${actual.lat.toFixed(4)}, ${actual.lon.toFixed(4)}`);
+
+      const res = getCurrentSource().resolutionDeg || 0.25;
+      const half = res / 2;
+      const cellBounds = [
+        [actual.lat - half, actual.lon - half],
+        [actual.lat + half, actual.lon + half]
+      ];
+      L.rectangle(cellBounds, {
+        color:'#3fc1c9', weight:1.5, fillColor:'#3fc1c9', fillOpacity:0.12, dashArray:'3,3'
+      }).addTo(pointsMapInstance).bindPopup(`<b>${name}</b><br>データの代表エリア（1グリッドセル、約${(res*111).toFixed(1)}km四方）<br>この範囲内の海面水温を代表する値です。`);
+      bounds.push(cellBounds[0]);
+      bounds.push(cellBounds[1]);
+
+      const displaced = Math.abs(actual.lat-plant.lat) > 0.001 || Math.abs(actual.lon-plant.lon) > 0.001;
+      if(displaced){
+        L.polyline([requested, actualPos], {color:'#8fadc4', weight:1.5, dashArray:'4,4', opacity:0.7}).addTo(pointsMapInstance);
+      }
+    }
+  });
+
+  if(bounds.length === 1){
+    pointsMapInstance.setView(bounds[0], 11);
+  } else if(bounds.length > 1){
+    pointsMapInstance.fitBounds(bounds, {padding:[30,30]});
+  }
+  setTimeout(()=>{ if(pointsMapInstance) pointsMapInstance.invalidateSize(); }, 100);
+}
+
+function renderLegend(resultsByPlant){
+  const row = document.getElementById('legendRow');
+  row.innerHTML = '';
+  Object.keys(resultsByPlant).forEach(name=>{
+    const plant = plants.find(p=>p.name===name);
+    if(!plant) return;
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="legend-sw" style="background:${plant.color}"></span>${plant.name}`;
+    row.appendChild(item);
+  });
+}
+
+// ---------- 分析グラフ ----------
+
+function computeYearlyMax(series){
+  const byYear = {};
+  series.forEach(d=>{
+    const y = d.date.substring(0,4);
+    if(!(y in byYear) || d.value > byYear[y]) byYear[y] = d.value;
+  });
+  const years = Object.keys(byYear).sort();
+  return {years, values: years.map(y=>byYear[y])};
+}
+
+function linearRegression(xs, ys){
+  const n = xs.length;
+  if(n < 2) return null;
+  const meanX = xs.reduce((a,b)=>a+b,0)/n;
+  const meanY = ys.reduce((a,b)=>a+b,0)/n;
+  let num = 0, den = 0;
+  for(let i=0;i<n;i++){
+    num += (xs[i]-meanX)*(ys[i]-meanY);
+    den += (xs[i]-meanX)*(xs[i]-meanX);
+  }
+  const slope = den === 0 ? 0 : num/den;
+  const intercept = meanY - slope*meanX;
+  return {slope, intercept};
+}
+
+function computeThresholdCounts(series, thresholds){
+  const byYear = {};
+  series.forEach(d=>{
+    const y = d.date.substring(0,4);
+    if(!byYear[y]) byYear[y] = {total: 0, counts: {}};
+    byYear[y].total++;
+    thresholds.forEach(t=>{
+      if(!(t in byYear[y].counts)) byYear[y].counts[t] = 0;
+      if(d.value >= t) byYear[y].counts[t]++;
+    });
+  });
+  const years = Object.keys(byYear).sort();
+  return {years, byYear};
+}
+
+function computeMonthlyAverageByYear(series){
+  const byYear = {};
+  series.forEach(d=>{
+    const y = d.date.substring(0,4);
+    const m = parseInt(d.date.substring(5,7), 10) - 1;
+    if(!byYear[y]) byYear[y] = {sums: Array(12).fill(0), counts: Array(12).fill(0)};
+    byYear[y].sums[m] += d.value;
+    byYear[y].counts[m]++;
+  });
+  const years = Object.keys(byYear).sort();
+  const result = {};
+  years.forEach(y=>{
+    const {sums, counts} = byYear[y];
+    result[y] = sums.map((s,i)=> counts[i] > 0 ? s/counts[i] : null);
+  });
+  return {years, byYear: result};
+}
+
+function renderYearlyMaxChart(resultsByPlant){
+  const ctx = document.getElementById('yearlyMaxChart');
+  if(yearlyMaxChartInstance) yearlyMaxChartInstance.destroy();
+
+  const names = Object.keys(resultsByPlant);
+  const datasets = [];
+  let allYears = new Set();
+
+  names.forEach(name=>{
+    const plant = plants.find(p=>p.name===name);
+    const {years, values} = computeYearlyMax(resultsByPlant[name]);
+    years.forEach(y=>allYears.add(y));
+    datasets.push({label: name, data: years.map((y,i)=>({x:y, y:values[i]})), _years: years, _values: values, borderColor: plant.color, backgroundColor: plant.color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.15});
+  });
+
+  const sortedYears = Array.from(allYears).sort();
+
+  const trendDatasets = [];
+  if(datasets.length > 0){
+    const first = datasets[0];
+    const xs = first._years.map(y=>parseInt(y,10));
+    const ys = first._values;
+    const reg = linearRegression(xs, ys);
+    if(reg){
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      trendDatasets.push({
+        label: `${first.label} トレンド線`,
+        data: [{x:String(minX), y:reg.slope*minX+reg.intercept}, {x:String(maxX), y:reg.slope*maxX+reg.intercept}],
+        borderColor: '#5c7891', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, fill: false,
+        _trendLabel: `y = ${reg.slope.toFixed(4)}x + ${reg.intercept.toFixed(3)}`
+      });
+    }
+  }
+
+  const finalDatasets = datasets.map(d=>({label:d.label, data:d.data, borderColor:d.borderColor, backgroundColor:d.backgroundColor, borderWidth:d.borderWidth, pointRadius:d.pointRadius, pointHoverRadius:d.pointHoverRadius, tension:d.tension})).concat(trendDatasets);
+
+  yearlyMaxChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: sortedYears, datasets: finalDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display: datasets.length > 1, labels:{color:'#8fadc4', font:{size:11}} },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          callbacks:{ label: (item)=> item.parsed.y===null ? `${item.dataset.label}: —` : `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C` }
+        }
+      },
+      scales: {
+        x: { ticks:{ color:'#8fadc4', font:{size:10}, maxRotation:60, minRotation:60 }, grid:{ color:'#1e3a52', drawTicks:false } },
+        y: { title:{ display:true, text:'年最高水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+      }
+    }
+  });
+
+  const wrap = ctx.closest('.chart-wrap');
+  let label = wrap.querySelector('.trend-label');
+  if(trendDatasets.length && trendDatasets[0]._trendLabel){
+    if(!label){
+      label = document.createElement('div');
+      label.className = 'trend-label';
+      label.style.cssText = 'position:absolute;top:8px;right:12px;font-size:11px;color:var(--ink-faint);font-family:var(--mono);';
+      wrap.style.position = 'relative';
+      wrap.appendChild(label);
+    }
+    label.textContent = trendDatasets[0]._trendLabel;
+  } else if(label){
+    label.remove();
+  }
+
+  lastYearlyMaxTable = {
+    headers: ['year', ...names.map(n=>`${n}_max_sst_C`)],
+    rows: sortedYears.map(y=>{
+      const row = [y];
+      names.forEach(n=>{
+        const ds = datasets.find(d=>d.label===n);
+        const idx = ds._years.indexOf(y);
+        row.push(idx >= 0 ? ds._values[idx].toFixed(3) : '');
+      });
+      return row;
+    })
+  };
+}
+
+function parseThresholds(){
+  const raw = document.getElementById('thresholdInput').value;
+  return raw.split(',').map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v)).sort((a,b)=>a-b);
+}
+
+function renderThresholdChart(resultsByPlant){
+  const ctx = document.getElementById('thresholdChart');
+  if(thresholdChartInstance) thresholdChartInstance.destroy();
+
+  const thresholds = parseThresholds();
+  const mode = document.getElementById('thresholdMode').value;
+  const names = Object.keys(resultsByPlant);
+  if(!names.length) return;
+
+  const primaryName = names[0];
+  const {years, byYear} = computeThresholdCounts(resultsByPlant[primaryName], thresholds);
+
+  const palette = ['#3fc1c9','#e8a33d','#e2544f','#8fe04f','#9a4fe0','#4fa5e0'];
+  const datasets = thresholds.map((t, i)=>{
+    const data = years.map(y=>{
+      const info = byYear[y];
+      const cnt = info.counts[t] || 0;
+      if(mode === 'rate') return info.total > 0 ? (cnt / info.total * 100) : null;
+      return cnt;
+    });
+    return {
+      label: `${t}°C以上`, data, borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length],
+      borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.15
+    };
+  });
+
+  thresholdChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:true, labels:{color:'#8fadc4', font:{size:11}} },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          callbacks:{ label:(item)=> mode==='rate' ? `${item.dataset.label}: ${item.parsed.y.toFixed(1)}%` : `${item.dataset.label}: ${item.parsed.y}日` }
+        }
+      },
+      scales: {
+        x: { ticks:{ color:'#8fadc4', font:{size:10}, maxRotation:60, minRotation:60, autoSkip:true, maxTicksLimit:24 }, grid:{ color:'#1e3a52', drawTicks:false } },
+        y: { beginAtZero:true, title:{ display:true, text: mode==='rate' ? '超過率 (%)' : '日数', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+      }
+    }
+  });
+
+  lastThresholdTable = {
+    headers: ['year', 'observed_days', ...thresholds.map(t=>`days_over_${t}C`), ...thresholds.map(t=>`rate_over_${t}C_pct`)],
+    rows: years.map(y=>{
+      const info = byYear[y];
+      const row = [y, info.total];
+      thresholds.forEach(t=> row.push(info.counts[t] || 0));
+      thresholds.forEach(t=> row.push(info.total > 0 ? ((info.counts[t]||0) / info.total * 100).toFixed(2) : ''));
+      return row;
+    })
+  };
+}
+
+const RECENT_YEARS_COUNT = 4;
+const RECENT_YEAR_COLORS = ['#e8a33d', '#e2704a', '#c23b2e', '#7a1f1f'];
+const PAST_YEAR_COLOR = 'rgba(143, 173, 196, 0.22)';
+
+function computeAllTimeMonthlyAverage(byYear, years){
+  const sums = Array(12).fill(0);
+  const counts = Array(12).fill(0);
+  years.forEach(y=>{
+    byYear[y].forEach((v, m)=>{
+      if(v !== null){ sums[m] += v; counts[m]++; }
+    });
+  });
+  return sums.map((s,i)=> counts[i] > 0 ? s/counts[i] : null);
+}
+
+function buildMonthDayGrid(){
+  const daysInMonth = [31,29,31,30,31,30,31,31,30,31,30,31];
+  const grid = [];
+  for(let m=0;m<12;m++){
+    for(let d=1; d<=daysInMonth[m]; d++){
+      grid.push(`${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+    }
+  }
+  return grid;
+}
+
+function computeDailyByYear(series){
+  const grid = buildMonthDayGrid();
+  const gridIndex = {};
+  grid.forEach((md, i)=>{ gridIndex[md] = i; });
+
+  const byYear = {};
+  series.forEach(d=>{
+    const y = d.date.substring(0,4);
+    const md = d.date.substring(5,10);
+    if(!(md in gridIndex)) return;
+    if(!byYear[y]) byYear[y] = Array(grid.length).fill(null);
+    byYear[y][gridIndex[md]] = d.value;
+  });
+  const years = Object.keys(byYear).sort();
+  return {grid, years, byYear};
+}
+
+function computeAllTimeDailyAverage(byYear, years, gridLength){
+  const sums = Array(gridLength).fill(0);
+  const counts = Array(gridLength).fill(0);
+  years.forEach(y=>{
+    byYear[y].forEach((v, i)=>{
+      if(v !== null){ sums[i] += v; counts[i]++; }
+    });
+  });
+  return sums.map((s,i)=> counts[i] > 0 ? s/counts[i] : null);
+}
+
+function computeDailyMinMax(byYear, years, gridLength){
+  const mins = Array(gridLength).fill(null);
+  const maxs = Array(gridLength).fill(null);
+  years.forEach(y=>{
+    byYear[y].forEach((v, i)=>{
+      if(v === null) return;
+      if(mins[i] === null || v < mins[i]) mins[i] = v;
+      if(maxs[i] === null || v > maxs[i]) maxs[i] = v;
+    });
+  });
+  return {mins, maxs};
+}
+
+function computeBaselineAverage(byYear, years, gridLength, startYear, endYear){
+  const baselineYears = years.filter(y=>{
+    const yn = parseInt(y, 10);
+    return yn >= startYear && yn <= endYear;
+  });
+  if(baselineYears.length === 0) return {avg: Array(gridLength).fill(null), yearsUsed: []};
+  const avg = computeAllTimeDailyAverage(byYear, baselineYears, gridLength);
+  return {avg, yearsUsed: baselineYears};
+}
+
+function renderMonthlyChart(resultsByPlant){
+  const ctx = document.getElementById('monthlyChart');
+  if(monthlyChartInstance) monthlyChartInstance.destroy();
+
+  const monthLabels = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const names = Object.keys(resultsByPlant);
+  if(!names.length) return;
+  const primaryName = names[0];
+  const {years, byYear} = computeMonthlyAverageByYear(resultsByPlant[primaryName]);
+
+  const recentYears = years.slice(-RECENT_YEARS_COUNT);
+  const pastYears = years.slice(0, Math.max(0, years.length - RECENT_YEARS_COUNT));
+
+  const pastDatasets = pastYears.map(y=>({
+    label: y, data: byYear[y],
+    borderColor: PAST_YEAR_COLOR, backgroundColor: PAST_YEAR_COLOR,
+    borderWidth: 1, pointRadius: 0, pointHoverRadius: 3, tension: 0.3, order: 3
+  }));
+
+  const recentDatasets = recentYears.map((y, i)=>{
+    const colorIdx = RECENT_YEAR_COLORS.length - recentYears.length + i;
+    const color = RECENT_YEAR_COLORS[Math.max(0, colorIdx)];
+    return {
+      label: y, data: byYear[y],
+      borderColor: color, backgroundColor: color,
+      borderWidth: 2.6, pointRadius: 0, pointHoverRadius: 5, tension: 0.3, order: 1,
+      _isRecent: true, _color: color
+    };
+  });
+
+  let avgDataset = [];
+  if(years.length >= 3){
+    const avg = computeAllTimeMonthlyAverage(byYear, years);
+    avgDataset = [{
+      label: '全期間平均', data: avg,
+      borderColor: '#e8f2fa', backgroundColor: '#e8f2fa',
+      borderWidth: 2.2, borderDash: [6,3], pointRadius: 0, tension: 0.3, order: 2
+    }];
+  }
+
+  const datasets = [...pastDatasets, ...avgDataset, ...recentDatasets];
+
+  monthlyChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: monthLabels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 34 } },
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          filter: (item)=> item.dataset._isRecent || item.dataset.label === '全期間平均',
+          callbacks:{ label:(item)=> item.parsed.y===null ? `${item.dataset.label}: —` : `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C` }
+        }
+      },
+      scales: {
+        x: { ticks:{ color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52', drawTicks:false } },
+        y: { title:{ display:true, text:'平均水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+      }
+    },
+    plugins: [{
+      id: 'yearEndLabels',
+      afterDatasetsDraw(c){
+        const {ctx: c2} = c;
+        recentDatasets.forEach(ds=>{
+          const meta = c.getDatasetMeta(datasets.indexOf(ds));
+          if(!meta || !meta.data || !meta.data.length) return;
+          let lastPoint = null;
+          for(let i=meta.data.length-1;i>=0;i--){
+            if(ds.data[i] !== null){ lastPoint = meta.data[i]; break; }
+          }
+          if(!lastPoint) return;
+          c2.save();
+          c2.font = '500 11px -apple-system, sans-serif';
+          c2.fillStyle = ds._color;
+          c2.textBaseline = 'middle';
+          c2.fillText(ds.label, lastPoint.x + 6, lastPoint.y);
+          c2.restore();
+        });
+      }
+    }]
+  });
+
+  const monthNums = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+  lastMonthlyTable = {
+    headers: ['month', ...years.map(y=>`${y}_avg_sst_C`), 'all_time_avg_sst_C'],
+    rows: monthNums.map((mNum, i)=>{
+      const row = [mNum];
+      years.forEach(y=> row.push(byYear[y][i] !== null ? byYear[y][i].toFixed(3) : ''));
+      row.push(avgDataset.length ? (avgDataset[0].data[i] !== null ? avgDataset[0].data[i].toFixed(3) : '') : '');
+      return row;
+    })
+  };
+}
+
+function renderDailyOverlayChart(resultsByPlant){
+  const ctx = document.getElementById('dailyOverlayChart');
+  if(dailyOverlayChartInstance) dailyOverlayChartInstance.destroy();
+
+  const names = Object.keys(resultsByPlant);
+  if(!names.length) return;
+  const primaryName = names[0];
+  const {grid, years, byYear} = computeDailyByYear(resultsByPlant[primaryName]);
+
+  const recentYears = years.slice(-RECENT_YEARS_COUNT);
+  const pastYears = years.slice(0, Math.max(0, years.length - RECENT_YEARS_COUNT));
+
+  const pastDatasets = pastYears.map(y=>({
+    label: y, data: byYear[y],
+    borderColor: PAST_YEAR_COLOR, backgroundColor: PAST_YEAR_COLOR,
+    borderWidth: 1, pointRadius: 0, pointHoverRadius: 3, tension: 0.15, order: 3, spanGaps: true
+  }));
+
+  const recentDatasets = recentYears.map((y, i)=>{
+    const colorIdx = RECENT_YEAR_COLORS.length - recentYears.length + i;
+    const color = RECENT_YEAR_COLORS[Math.max(0, colorIdx)];
+    return {
+      label: y, data: byYear[y],
+      borderColor: color, backgroundColor: color,
+      borderWidth: 2.2, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, order: 1,
+      _isRecent: true, _color: color, spanGaps: true
+    };
+  });
+
+  let avgDataset = [];
+  if(years.length >= 3){
+    const avg = computeAllTimeDailyAverage(byYear, years, grid.length);
+    avgDataset = [{
+      label: '全期間平均', data: avg,
+      borderColor: '#e8f2fa', backgroundColor: '#e8f2fa',
+      borderWidth: 1.8, borderDash: [6,3], pointRadius: 0, tension: 0.15, order: 2, spanGaps: true
+    }];
+  }
+
+  const datasets = [...pastDatasets, ...avgDataset, ...recentDatasets];
+
+  dailyOverlayChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: grid, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: 34 } },
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          filter: (item)=> item.dataset._isRecent || item.dataset.label === '全期間平均',
+          callbacks:{ label:(item)=> item.parsed.y===null ? `${item.dataset.label}: —` : `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C` }
+        }
+      },
+      scales: {
+        x: {
+          ticks:{ color:'#8fadc4', font:{size:10}, autoSkip:true, maxTicksLimit:24, maxRotation:0 },
+          grid:{ color:'#1e3a52', drawTicks:false }
+        },
+        y: { title:{ display:true, text:'水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+      }
+    },
+    plugins: [{
+      id: 'yearEndLabelsDaily',
+      afterDatasetsDraw(c){
+        const {ctx: c2} = c;
+        recentDatasets.forEach(ds=>{
+          const meta = c.getDatasetMeta(datasets.indexOf(ds));
+          if(!meta || !meta.data || !meta.data.length) return;
+          let lastPoint = null;
+          for(let i=meta.data.length-1;i>=0;i--){
+            if(ds.data[i] !== null){ lastPoint = meta.data[i]; break; }
+          }
+          if(!lastPoint) return;
+          c2.save();
+          c2.font = '500 11px -apple-system, sans-serif';
+          c2.fillStyle = ds._color;
+          c2.textBaseline = 'middle';
+          c2.fillText(ds.label, lastPoint.x + 6, lastPoint.y);
+          c2.restore();
+        });
+      }
+    }]
+  });
+
+  lastDailyOverlayTable = {
+    headers: ['month_day', ...years.map(y=>`${y}_sst_C`), 'all_time_avg_sst_C'],
+    rows: grid.map((md, i)=>{
+      const row = [md];
+      years.forEach(y=> row.push(byYear[y][i] !== null ? byYear[y][i].toFixed(3) : ''));
+      row.push(avgDataset.length ? (avgDataset[0].data[i] !== null ? avgDataset[0].data[i].toFixed(3) : '') : '');
+      return row;
+    })
+  };
+}
+
+const CLIMATE_RANGE_YEAR_COLORS = ['#e2544f', 'rgba(226,84,79,0.75)', 'rgba(226,84,79,0.55)', 'rgba(226,84,79,0.4)', 'rgba(226,84,79,0.3)', 'rgba(226,84,79,0.22)', 'rgba(226,84,79,0.16)', 'rgba(226,84,79,0.12)'];
+
+function climateRangeYearColor(indexFromNewest){
+  return CLIMATE_RANGE_YEAR_COLORS[Math.min(indexFromNewest, CLIMATE_RANGE_YEAR_COLORS.length - 1)];
+}
+
+function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
+  const ctx = document.getElementById('climateRangeChart');
+  if(climateRangeChartInstance) climateRangeChartInstance.destroy();
+
+  const names = Object.keys(resultsByPlant);
+  if(!names.length) return;
+  const primaryName = names[0];
+  const {grid, years, byYear} = computeDailyByYear(resultsByPlant[primaryName]);
+  if(years.length === 0) return;
+
+  const start1Input = document.getElementById('baselineStartYear1');
+  const end1Input = document.getElementById('baselineEndYear1');
+  const minY = parseInt(years[0], 10);
+  const maxY = parseInt(years[years.length-1], 10);
+  if(resetBaseline || !start1Input.value || parseInt(start1Input.value,10) > maxY){
+    start1Input.value = years[0];
+  }
+  if(resetBaseline || !end1Input.value || parseInt(end1Input.value,10) < minY){
+    end1Input.value = years[years.length-1];
+  }
+  const baseline1Start = parseInt(start1Input.value, 10);
+  const baseline1End = parseInt(end1Input.value, 10);
+
+  const start2Input = document.getElementById('baselineStartYear2');
+  const end2Input = document.getElementById('baselineEndYear2');
+  const hasBaseline2 = start2Input.value !== '' && end2Input.value !== '';
+  const baseline2Start = hasBaseline2 ? parseInt(start2Input.value, 10) : null;
+  const baseline2End = hasBaseline2 ? parseInt(end2Input.value, 10) : null;
+
+  const recentCountInput = document.getElementById('recentYearsCount');
+  let recentCount = parseInt(recentCountInput.value, 10);
+  if(isNaN(recentCount) || recentCount < 1) recentCount = 1;
+  if(recentCount > CLIMATE_RANGE_YEAR_COLORS.length) recentCount = CLIMATE_RANGE_YEAR_COLORS.length;
+  const recentYears = years.slice(-recentCount);
+
+  const {mins, maxs} = computeDailyMinMax(byYear, years, grid.length);
+  const {avg: baseline1Avg, yearsUsed: yearsUsed1} = computeBaselineAverage(byYear, years, grid.length, baseline1Start, baseline1End);
+
+  let baseline2Avg = null, yearsUsed2 = [];
+  if(hasBaseline2){
+    const result2 = computeBaselineAverage(byYear, years, grid.length, baseline2Start, baseline2End);
+    baseline2Avg = result2.avg;
+    yearsUsed2 = result2.yearsUsed;
+  }
+
+  const datasets = [];
+
+  const recentYearsNewestFirst = [...recentYears].reverse();
+  recentYearsNewestFirst.forEach((y, i)=>{
+    const indexFromNewest = i;
+    const isCurrent = indexFromNewest === 0;
+    const yearData = byYear[y];
+
+    let pointRadius = 0;
+    if(isCurrent){
+      let lastValidIdx = -1;
+      for(let j = yearData.length - 1; j >= 0; j--){
+        if(yearData[j] !== null){ lastValidIdx = j; break; }
+      }
+      if(lastValidIdx >= 0){
+        pointRadius = yearData.map((v, j)=> j === lastValidIdx ? 6 : 0);
+      }
+    }
+
+    datasets.push({
+      label: `${y}年`, data: yearData,
+      borderColor: climateRangeYearColor(indexFromNewest), backgroundColor: climateRangeYearColor(indexFromNewest),
+      borderWidth: isCurrent ? 2.6 : 1,
+      pointRadius: pointRadius, pointBackgroundColor: '#e2544f', pointBorderColor: '#e8f2fa', pointBorderWidth: 1.5,
+      pointHoverRadius: isCurrent ? 7 : 3,
+      fill: false, order: isCurrent ? 1 : 2, spanGaps: true
+    });
+  });
+
+  datasets.push({
+    label: `平年値1（${baseline1Start}〜${baseline1End}年）`, data: baseline1Avg,
+    borderColor: '#e8f2fa', backgroundColor: '#e8f2fa',
+    borderWidth: 2, borderDash: [6,3], pointRadius: 0, fill: false, order: 2, spanGaps: true
+  });
+
+  if(hasBaseline2){
+    datasets.push({
+      label: `平年値2（${baseline2Start}〜${baseline2End}年）`, data: baseline2Avg,
+      borderColor: '#4fc3f7', backgroundColor: '#4fc3f7',
+      borderWidth: 2, borderDash: [2,3], pointRadius: 0, fill: false, order: 3, spanGaps: true
+    });
+  }
+
+  datasets.push({
+    label: '範囲下限', data: mins, borderColor: 'rgba(143,173,196,0)', backgroundColor: 'rgba(143,173,196,0)',
+    pointRadius: 0, borderWidth: 0, fill: false, order: 4, spanGaps: true
+  });
+  datasets.push({
+    label: `全期間の範囲（${years[0]}〜${years[years.length-1]}年）`, data: maxs,
+    borderColor: 'rgba(143,173,196,0)', backgroundColor: 'rgba(143,173,196,0.35)',
+    pointRadius: 0, borderWidth: 0, fill: '-1', order: 4, spanGaps: true
+  });
+
+  climateRangeChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: grid, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: {
+          display: true, labels:{color:'#8fadc4', font:{size:11}, filter: (item)=> item.text !== '範囲下限'}
+        },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          filter: (item)=> item.dataset.label !== '範囲下限',
+          callbacks:{
+            label:(item)=>{
+              if(item.parsed.y===null) return `${item.dataset.label}: —`;
+              if(item.dataset.label.startsWith('全期間の範囲')){
+                const minVal = mins[item.dataIndex];
+                const minTxt = minVal !== null ? minVal.toFixed(2) : '—';
+                return `${item.dataset.label}: ${minTxt}°C 〜 ${item.parsed.y.toFixed(2)}°C`;
+              }
+              return `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks:{ color:'#8fadc4', font:{size:10}, autoSkip:true, maxTicksLimit:24, maxRotation:0 }, grid:{ color:'#1e3a52', drawTicks:false } },
+        y: { title:{ display:true, text:'海水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+      }
+    }
+  });
+
+  const csvHeaders = ['month_day', 'range_min_C', 'range_max_C', `baseline1_avg_${baseline1Start}_${baseline1End}_C`];
+  if(hasBaseline2) csvHeaders.push(`baseline2_avg_${baseline2Start}_${baseline2End}_C`);
+  recentYears.forEach(y=> csvHeaders.push(`${y}_C`));
+
+  lastClimateRangeTable = {
+    headers: csvHeaders,
+    rows: grid.map((md, i)=>{
+      const row = [
+        md,
+        mins[i] !== null ? mins[i].toFixed(3) : '',
+        maxs[i] !== null ? maxs[i].toFixed(3) : '',
+        baseline1Avg[i] !== null ? baseline1Avg[i].toFixed(3) : ''
+      ];
+      if(hasBaseline2) row.push(baseline2Avg[i] !== null ? baseline2Avg[i].toFixed(3) : '');
+      recentYears.forEach(y=> row.push(byYear[y][i] !== null ? byYear[y][i].toFixed(3) : ''));
+      return row;
+    })
+  };
+
+  if(yearsUsed1.length === 0){
+    showError(`平年値1の基準期間（${baseline1Start}〜${baseline1End}年）にはデータがありません。期間を調整してください。`);
+  } else if(hasBaseline2 && yearsUsed2.length === 0){
+    showError(`平年値2の基準期間（${baseline2Start}〜${baseline2End}年）にはデータがありません。期間を調整してください。`);
+  }
+}
+
+function predictThresholdYear(){
+  if(Object.keys(lastResults).length === 0){
+    document.getElementById('predictResult').innerHTML = '';
+    return;
+  }
+  const primaryName = Object.keys(lastResults)[0];
+  const monthIdx = parseInt(document.getElementById('predictMonth').value, 10) - 1;
+  const threshold = parseFloat(document.getElementById('predictThreshold').value);
+  const resultBox = document.getElementById('predictResult');
+
+  if(isNaN(threshold)){
+    resultBox.innerHTML = `<div class="err-box">閾値には数値を入力してください。</div>`;
+    return;
+  }
+
+  const {years, byYear} = computeMonthlyAverageByYear(lastResults[primaryName]);
+  const xs = [], ys = [];
+  years.forEach(y=>{
+    const v = byYear[y][monthIdx];
+    if(v !== null){ xs.push(parseInt(y,10)); ys.push(v); }
+  });
+
+  const monthLabel = document.getElementById('predictMonth').selectedOptions[0].textContent;
+
+  if(xs.length < 3){
+    resultBox.innerHTML = `<div class="err-box">この地点・月のデータ点数が少なすぎます（${xs.length}件）。回帰には最低3年分のデータが必要です。</div>`;
+    return;
+  }
+
+  const reg = linearRegression(xs, ys);
+  if(!reg || reg.slope === 0){
+    resultBox.innerHTML = `<div class="err-box">傾きがゼロのため予測できません（このデータでは長期的な上昇・下降トレンドが見られません）。</div>`;
+    return;
+  }
+
+  const predictedYear = (threshold - reg.intercept) / reg.slope;
+  const lastActualYear = Math.max(...xs);
+  const lastActualValue = ys[xs.indexOf(lastActualYear)];
+  const alreadyPassed = lastActualValue >= threshold;
+
+  const meanY = ys.reduce((a,b)=>a+b,0) / ys.length;
+  let ssRes = 0, ssTot = 0;
+  xs.forEach((x,i)=>{
+    const pred = reg.slope*x + reg.intercept;
+    ssRes += (ys[i]-pred)**2;
+    ssTot += (ys[i]-meanY)**2;
+  });
+  const r2 = ssTot > 0 ? 1 - ssRes/ssTot : 0;
+
+  let mainMessage;
+  if(alreadyPassed){
+    mainMessage = `直近の実測値（${lastActualYear}年 ${primaryName} ${monthLabel}平均: ${lastActualValue.toFixed(2)}°C）が、すでに閾値 ${threshold}°C に達しています。`;
+  } else if(predictedYear < lastActualYear){
+    mainMessage = `回帰直線上ではすでに${Math.round(predictedYear)}年頃に${threshold}°Cへ達している計算になりますが、直近の実測値（${lastActualYear}年: ${lastActualValue.toFixed(2)}°C）はまだ届いていません。年々のばらつきが大きい可能性があります。`;
+  } else {
+    const yearsAhead = Math.round(predictedYear) - lastActualYear;
+    mainMessage = `線形回帰の傾向がこのまま続くと仮定すると、<strong>${Math.round(predictedYear)}年頃</strong>（今から約${yearsAhead}年後）に ${primaryName} の${monthLabel}平均水温が ${threshold}°C を超える計算になります。`;
+  }
+
+  const r2Note = r2 < 0.3
+    ? `<br><span style="color:var(--warn);">決定係数 R²=${r2.toFixed(2)} と低く、年ごとのばらつきが大きいため、この予測の信頼性は高くありません。参考程度にご覧ください。</span>`
+    : `<br><span style="color:var(--ink-faint);">決定係数 R²=${r2.toFixed(2)}（データ点数: ${xs.length}年分）</span>`;
+
+  resultBox.innerHTML = `
+    <div class="stat-card" style="background:var(--bg-card);">
+      <div class="lbl">線形回帰による予測（あくまで統計的な参考値です）</div>
+      <div style="font-size:14px;line-height:1.7;margin-top:6px;">${mainMessage}</div>
+      <div style="font-size:11px;color:var(--ink-faint);margin-top:8px;font-family:var(--mono);">
+        回帰式: y = ${reg.slope.toFixed(4)}x + ${reg.intercept.toFixed(2)}（xは西暦年、yは${monthLabel}平均水温）
+        ${r2Note}
+      </div>
+    </div>`;
+}
+
+function renderAllAnalysisCharts(resetBaseline=false){
+  if(Object.keys(lastResults).length === 0) return;
+  renderYearlyMaxChart(lastResults);
+  renderThresholdChart(lastResults);
+  renderMonthlyChart(lastResults);
+  renderDailyOverlayChart(lastResults);
+  renderClimateRangeChart(lastResults, resetBaseline);
+  document.getElementById('predictResult').innerHTML = '';
+}
+
+function initAnalysisTabs(){
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      tabs.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.analysis-panel').forEach(p=>p.style.display='none');
+      document.getElementById('panel-'+btn.dataset.tab).style.display='block';
+    });
+  });
+}
+
+function renderChart(resultsByPlant){
+  const area = document.getElementById('chartArea');
+  area.innerHTML = `<div class="chart-wrap"><canvas id="sstChart" role="img" aria-label="原発近海の海水温の日次推移グラフ">海水温の日次推移データ</canvas></div>`;
+
+  const allDatesSet = new Set();
+  Object.values(resultsByPlant).forEach(series => series.forEach(d => allDatesSet.add(d.date)));
+  const allDates = Array.from(allDatesSet).sort();
+
+  const datasets = Object.keys(resultsByPlant).map(name=>{
+    const plant = plants.find(p=>p.name===name);
+    const series = resultsByPlant[name];
+    const lookup = {};
+    series.forEach(d => { lookup[d.date] = d.value; });
+    return {label: plant.name, data: allDates.map(date => lookup[date] !== undefined ? lookup[date] : null),
+      borderColor: plant.color, backgroundColor: plant.color, borderWidth: 2,
+      pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: false};
+  });
+
+  const n = allDates.length;
+  let maxTicks = 10;
+  if(n <= 31) maxTicks = n;
+  else if(n <= 366) maxTicks = 12;
+  else maxTicks = 10;
+
+  if(chart) chart.destroy();
+  const ctx = document.getElementById('sstChart');
+  chart = new Chart(ctx, {
+    type: 'line', data: { labels: allDates, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor:'#0f2030', borderColor:'#2c4e6b', borderWidth:1,
+          titleColor:'#e8f2fa', bodyColor:'#c8dcee', padding:10,
+          callbacks:{ label: (item)=> item.parsed.y===null ? `${item.dataset.label}: 欠測` : `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C` }
+        }
+      },
+      scales: {
+        x: {
+          grid:{ color:'#1e3a52', drawTicks:false },
+          ticks:{ color:'#8fadc4', font:{size:11}, maxTicksLimit: maxTicks, maxRotation:45, minRotation:0, autoSkip:true }
+        },
+        y: { title:{ display:true, text:'海水温 (°C)', color:'#8fadc4', font:{size:11} },
+          grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11}, callback:(v)=>v.toFixed(0)+'°' } }
+      }
+    }
+  });
+}
+
+async function doRender(resetBaseline=true){
+  if(selected.size === 0){ showError('観測点を1つ以上選択してください。'); return; }
+  clearError();
+
+  if(currentFetchController){ currentFetchController.abort(); }
+  currentFetchController = new AbortController();
+  const {signal} = currentFetchController;
+
+  const startISO = document.getElementById('startDate').value;
+  const endISO = document.getElementById('endDate').value;
+  if(!startISO || !endISO){ showError('開始日・終了日を指定してください。'); return; }
+  if(startISO > endISO){ showError('開始日は終了日より前にしてください。'); return; }
+
+  const names = Array.from(selected);
+  setStatus(`読み込み中... 0/${names.length} 地点`, 'loading');
+  document.getElementById('fetchBtn').disabled = true;
+
+  const results = {};
+  const notices = [];
+  const errors = [];
+  lastActualCoords = {};
+  let done = 0;
+
+  for(const name of names){
+    const plant = plants.find(p=>p.name===name);
+    if(!plant) continue;
+    try{
+      const {series: fullSeries, meta} = await loadPlantFullSeries(plant, currentSourceId, signal);
+      if(!meta || fullSeries.length === 0){
+        notices.push(`【${name}】このデータソース（${getCurrentSource().shortLabel || currentSourceId}）のデータはまだ取得されていません。GitHub Actions の次回実行時に自動取得されます。`);
+      } else {
+        if(meta.actualLat != null && meta.actualLon != null){
+          lastActualCoords[name] = {lat: meta.actualLat, lon: meta.actualLon};
+        }
+        if(meta.relocatedNote){
+          notices.push(`【${name}】${meta.relocatedNote}`);
+        }
+        const filtered = fullSeries.filter(d => d.date >= startISO && d.date <= endISO);
+        if(filtered.length === 0){
+          notices.push(`【${name}】指定期間（${startISO}〜${endISO}）にデータがありません（保存期間: ${meta.startDate}〜${meta.endDate}）。`);
+        } else {
+          results[name] = filtered;
+        }
+      }
+    }catch(e){
+      if(e.name === 'AbortError') return;
+      errors.push(`【${name}】${e.message}`);
+    }
+    done++;
+    setStatus(`読み込み中... ${done}/${names.length} 地点`, 'loading');
+  }
+
+  document.getElementById('fetchBtn').disabled = false;
+  if(errors.length) showError(errors.join('\n'));
+  else if(notices.length) showNotice(notices.join('\n'));
+
+  lastResults = results;
+  if(Object.keys(results).length === 0){
+    setStatus('指定条件に一致するデータがありませんでした。', 'err');
+    document.getElementById('statRow').style.display = 'none';
+    document.getElementById('mapSection').style.display = 'none';
+    document.getElementById('dlRow').style.display = 'none';
+    document.getElementById('analysisSection').style.display = 'none';
+    document.getElementById('legendRow').innerHTML = '';
+    if(chart){ chart.destroy(); chart = null; }
+    document.getElementById('chartArea').innerHTML = `<div class="empty-state"><div class="big">該当するデータがありません</div><div class="small">期間または観測点を変更して再度表示してください</div></div>`;
+    return;
+  }
+
+  const upd = manifest && manifest.generatedAtJst ? ` / 最終更新: ${manifest.generatedAtJst}` : '';
+  setStatus(`表示中: ${Object.keys(results).length}地点 / ${startISO} 〜 ${endISO} / ${getCurrentSource().label}${upd}`, 'ok');
+  renderStats(results);
+  renderPointsMap(results);
+  renderChart(results);
+  renderLegend(results);
+  document.getElementById('dlRow').style.display = 'flex';
+  document.getElementById('analysisSection').style.display = 'block';
+  renderAllAnalysisCharts(resetBaseline);
+}
+
+function downloadCsv(){
+  const names = Object.keys(lastResults);
+  if(!names.length) return;
+  const allDates = new Set();
+  names.forEach(n=>lastResults[n].forEach(d=>allDates.add(d.date)));
+  const sortedDates = Array.from(allDates).sort();
+  let csv = 'date,' + names.map(n=>{
+    const p = plants.find(pl=>pl.name===n);
+    const actual = lastActualCoords[n];
+    const coordStr = actual ? `${actual.lat.toFixed(3)}_${actual.lon.toFixed(3)}` : `${p.lat.toFixed(3)}_${p.lon.toFixed(3)}`;
+    return `${n}_sst_C(${coordStr})`;
+  }).join(',') + '\n';
+  const lookup = {};
+  names.forEach(n=>{ lookup[n] = {}; lastResults[n].forEach(d=>{ lookup[n][d.date] = d.value; }); });
+  sortedDates.forEach(date=>{
+    const row = [date];
+    names.forEach(n=>{ const v = lookup[n][date]; row.push(v===undefined ? '' : v.toFixed(3)); });
+    csv += row.join(',') + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sst_nuclear_plants_${currentSourceId}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadTableAsCsv(table, filename){
+  if(!table || !table.rows.length){ alert('先にグラフを表示してください。'); return; }
+  let csv = table.headers.join(',') + '\n';
+  table.rows.forEach(row=>{ csv += row.join(',') + '\n'; });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadChartAsPng(chartInstance, filename){
+  if(!chartInstance){ alert('先にグラフを表示してください。'); return; }
+
+  try{
+    const originalCanvas = chartInstance.canvas;
+    const scale = 2;
+    const exportWidth = originalCanvas.clientWidth * scale;
+    const exportHeight = originalCanvas.clientHeight * scale;
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = exportWidth;
+    offscreen.height = exportHeight;
+    offscreen.style.width = exportWidth + 'px';
+    offscreen.style.height = exportHeight + 'px';
+    document.body.appendChild(offscreen);
+    offscreen.style.position = 'fixed';
+    offscreen.style.left = '-99999px';
+    offscreen.style.top = '0';
+
+    const exportConfig = JSON.parse(JSON.stringify(chartInstance.config.options || {}));
+
+    const copyFunctions = (original, cloned)=>{
+      if(!original || typeof original !== 'object') return;
+      Object.keys(original).forEach(key=>{
+        const val = original[key];
+        if(typeof val === 'function'){
+          cloned[key] = val;
+        } else if(val && typeof val === 'object' && cloned[key] && typeof cloned[key] === 'object'){
+          copyFunctions(val, cloned[key]);
+        }
+      });
+    };
+    copyFunctions(chartInstance.config.options, exportConfig);
+    const FONT_SCALE = scale * 1.1;
+    const fontScaleUp = (obj)=>{
+      if(!obj || typeof obj !== 'object') return;
+      if('font' in obj && obj.font && typeof obj.font.size === 'number'){
+        obj.font.size = Math.round(obj.font.size * FONT_SCALE);
+      }
+      Object.values(obj).forEach(v=>{ if(v && typeof v === 'object') fontScaleUp(v); });
+    };
+
+    const DARK_TEXT = '#1a2b3c';
+    const GRID_LINE = '#c7d2dc';
+    const recolor = (obj)=>{
+      if(!obj || typeof obj !== 'object') return;
+      if('color' in obj) obj.color = DARK_TEXT;
+      Object.values(obj).forEach(v=>{ if(v && typeof v === 'object') recolor(v); });
+    };
+
+    if(exportConfig.scales){
+      Object.values(exportConfig.scales).forEach(scaleCfg=>{
+        if(scaleCfg.ticks) recolor(scaleCfg.ticks);
+        if(scaleCfg.title) recolor(scaleCfg.title);
+        if(scaleCfg.grid) scaleCfg.grid.color = GRID_LINE;
+      });
+    }
+    if(exportConfig.plugins && exportConfig.plugins.legend && exportConfig.plugins.legend.labels){
+      recolor(exportConfig.plugins.legend.labels);
+      exportConfig.plugins.legend.labels.padding = 18;
+      exportConfig.plugins.legend.labels.boxWidth = 28;
+      exportConfig.plugins.legend.labels.boxHeight = 14;
+    }
+    fontScaleUp(exportConfig.scales);
+    fontScaleUp(exportConfig.plugins);
+    exportConfig.responsive = false;
+    exportConfig.animation = false;
+    exportConfig.devicePixelRatio = 1;
+
+    const exportData = JSON.parse(JSON.stringify(chartInstance.config.data));
+
+    const LIGHT_COLOR_REPLACEMENTS = {
+      '#e8f2fa': '#2c4e6b',
+      '#5c7891': '#5c7891'
+    };
+    if(exportData.datasets){
+      exportData.datasets.forEach(ds=>{
+        if(typeof ds.borderColor === 'string' && LIGHT_COLOR_REPLACEMENTS[ds.borderColor]){
+          ds.borderColor = LIGHT_COLOR_REPLACEMENTS[ds.borderColor];
+        }
+        if(typeof ds.backgroundColor === 'string' && LIGHT_COLOR_REPLACEMENTS[ds.backgroundColor]){
+          ds.backgroundColor = LIGHT_COLOR_REPLACEMENTS[ds.backgroundColor];
+        }
+      });
+    }
+
+    const exportChart = new Chart(offscreen, {
+      type: chartInstance.config.type,
+      data: exportData,
+      options: exportConfig,
+      plugins: chartInstance.config.plugins || []
+    });
+    exportChart.update('none');
+
+    const ctx2d = offscreen.getContext('2d');
+    ctx2d.save();
+    ctx2d.globalCompositeOperation = 'destination-over';
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.fillRect(0, 0, offscreen.width, offscreen.height);
+    ctx2d.restore();
+
+    const dataUrl = offscreen.toDataURL('image/png', 1.0);
+    exportChart.destroy();
+    document.body.removeChild(offscreen);
+
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.click();
+  }catch(e){
+    console.error('印刷向けPNG書き出しに失敗、画面表示のまま書き出します:', e);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = chartInstance.toBase64Image();
+    link.click();
+  }
+}
+
+document.getElementById('presetRange').addEventListener('change', (e)=>{
+  applyPresetDates(e.target.value);
+  if(e.target.value !== 'custom') doRender(true);
+});
+document.getElementById('startDate').addEventListener('change', ()=>{ document.getElementById('presetRange').value = 'custom'; });
+document.getElementById('endDate').addEventListener('change', ()=>{ document.getElementById('presetRange').value = 'custom'; });
+document.getElementById('fetchBtn').addEventListener('click', ()=>doRender(true));
+document.getElementById('dlCsvBtn').addEventListener('click', downloadCsv);
+document.getElementById('dlPngBtn').addEventListener('click', ()=>downloadChartAsPng(chart, 'sst_chart.png'));
+document.getElementById('applyThresholdBtn').addEventListener('click', ()=>renderThresholdChart(lastResults));
+document.getElementById('thresholdMode').addEventListener('change', ()=>renderThresholdChart(lastResults));
+document.getElementById('dlYearlyMaxCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastYearlyMaxTable, `sst_yearly_max_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlYearlyMaxPngBtn').addEventListener('click', ()=>downloadChartAsPng(yearlyMaxChartInstance, 'sst_yearly_max.png'));
+document.getElementById('dlThresholdCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastThresholdTable, `sst_threshold_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlThresholdPngBtn').addEventListener('click', ()=>downloadChartAsPng(thresholdChartInstance, 'sst_threshold.png'));
+document.getElementById('dlMonthlyCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastMonthlyTable, `sst_monthly_avg_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlMonthlyPngBtn').addEventListener('click', ()=>downloadChartAsPng(monthlyChartInstance, 'sst_monthly_avg.png'));
+document.getElementById('predictBtn').addEventListener('click', predictThresholdYear);
+document.getElementById('dlDailyOverlayCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastDailyOverlayTable, `sst_daily_overlay_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlDailyOverlayPngBtn').addEventListener('click', ()=>downloadChartAsPng(dailyOverlayChartInstance, 'sst_daily_overlay.png'));
+document.getElementById('applyClimateRangeBtn').addEventListener('click', ()=>renderClimateRangeChart(lastResults, false));
+document.getElementById('dlClimateRangeCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastClimateRangeTable, `sst_climate_range_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlClimateRangePngBtn').addEventListener('click', ()=>downloadChartAsPng(climateRangeChartInstance, 'sst_climate_range.png'));
+document.getElementById('toggleMapBtn').addEventListener('click', ()=>{
+  mapVisible = !mapVisible;
+  renderPointsMap(lastResults);
+});
+document.getElementById('dataSource').addEventListener('change', (e)=>{
+  currentSourceId = e.target.value;
+  renderPlantList();
+  applyPresetDates(document.getElementById('presetRange').value);
+  doRender(true);
+});
+
+async function init(){
+  initAnalysisTabs();
+  try{
+    const resp = await fetch(`./data/manifest.json?v=${Date.now()}`);
+    if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    manifest = await resp.json();
+  }catch(e){
+    setStatus('データ一覧（manifest.json）の読み込みに失敗しました。', 'err');
+    showError(`manifest.json を読み込めませんでした: ${e.message}\nローカルで開いている場合は、file:// ではなく簡易HTTPサーバー（python -m http.server -d docs 8000）経由でアクセスしてください。`);
+    return;
+  }
+
+  availableSources = manifest.sources || [];
+  currentSourceId = manifest.defaultSource || (availableSources[0] ? availableSources[0].id : 'oisst');
+  plants = manifest.plants || [];
+
+  const sel = document.getElementById('dataSource');
+  sel.innerHTML = availableSources.map(s=>`<option value="${s.id}" ${s.id===currentSourceId?'selected':''}>${s.label}</option>`).join('');
+
+  if(manifest.generatedAtJst){
+    document.getElementById('headerSub').textContent = `daily SST · OISST v2.1 / GHRSST MUR · 最終更新 ${manifest.generatedAtJst}`;
+  }
+
+  // デフォルト選択: 福島第一・柏崎刈羽を優先しつつ、データが存在する地点を選ぶ
+  const preferred = ['福島第一', '柏崎刈羽'];
+  preferred.forEach(name => {
+    const p = plants.find(x => x.name === name);
+    if(p && p.sources && p.sources[currentSourceId] && p.sources[currentSourceId].count > 0){
+      selected.add(name);
+    }
+  });
+  if(selected.size === 0){
+    plants.filter(p => p.sources && p.sources[currentSourceId] && p.sources[currentSourceId].count > 0)
+      .slice(0, 2)
+      .forEach(p => selected.add(p.name));
+  }
+
+  renderPlantList();
+  applyPresetDates(document.getElementById('presetRange').value);
+  await doRender(true);
+}
+init();
+</script>
+</body>
+</html>

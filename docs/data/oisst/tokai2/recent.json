@@ -1,0 +1,10 @@
+{
+  "source": "oisst",
+  "plantId": "tokai2",
+  "requestedLat": 36.4644,
+  "requestedLon": 140.6069,
+  "actualLat": 36.375,
+  "actualLon": 140.625,
+  "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
+  "data": []
+}

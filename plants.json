@@ -1,0 +1,154 @@
+[
+  {
+    "id": "tomari",
+    "name": "泊",
+    "en": "Tomari",
+    "lat": 43.0392,
+    "lon": 140.5147,
+    "color": "#3fc1c9"
+  },
+  {
+    "id": "higashidori",
+    "name": "東通",
+    "en": "Higashidori",
+    "lat": 41.1875,
+    "lon": 141.3839,
+    "color": "#4a8fe0"
+  },
+  {
+    "id": "onagawa",
+    "name": "女川",
+    "en": "Onagawa",
+    "lat": 38.4,
+    "lon": 141.5,
+    "color": "#7b7fe0"
+  },
+  {
+    "id": "fukushima1",
+    "name": "福島第一",
+    "en": "Fukushima Daiichi",
+    "lat": 37.4213,
+    "lon": 141.0328,
+    "color": "#e2544f"
+  },
+  {
+    "id": "fukushima2",
+    "name": "福島第二",
+    "en": "Fukushima Daini",
+    "lat": 37.3167,
+    "lon": 141.025,
+    "color": "#e08a4f"
+  },
+  {
+    "id": "tokai2",
+    "name": "東海第二",
+    "en": "Tokai Daini",
+    "lat": 36.4644,
+    "lon": 140.6069,
+    "color": "#e0c04f"
+  },
+  {
+    "id": "kashiwazaki",
+    "name": "柏崎刈羽",
+    "en": "Kashiwazaki-Kariwa",
+    "lat": 37.4292,
+    "lon": 138.6017,
+    "color": "#8fe04f"
+  },
+  {
+    "id": "shika",
+    "name": "志賀",
+    "en": "Shika",
+    "lat": 37.0561,
+    "lon": 136.7228,
+    "color": "#4fe0a5"
+  },
+  {
+    "id": "hamaoka",
+    "name": "浜岡",
+    "en": "Hamaoka",
+    "lat": 34.6217,
+    "lon": 138.1428,
+    "color": "#4fd4e0"
+  },
+  {
+    "id": "tsuruga",
+    "name": "敦賀",
+    "en": "Tsuruga",
+    "lat": 35.5544,
+    "lon": 135.9903,
+    "color": "#4fa5e0"
+  },
+  {
+    "id": "mihama",
+    "name": "美浜",
+    "en": "Mihama",
+    "lat": 35.7042,
+    "lon": 135.9628,
+    "color": "#9a4fe0"
+  },
+  {
+    "id": "ohi",
+    "name": "大飯",
+    "en": "Ohi",
+    "lat": 35.5386,
+    "lon": 135.6497,
+    "color": "#e04f9a"
+  },
+  {
+    "id": "takahama",
+    "name": "高浜",
+    "en": "Takahama",
+    "lat": 35.5219,
+    "lon": 135.5039,
+    "color": "#e04f6a"
+  },
+  {
+    "id": "shimane",
+    "name": "島根",
+    "en": "Shimane",
+    "lat": 35.5386,
+    "lon": 132.9986,
+    "color": "#e0894f"
+  },
+  {
+    "id": "ikata",
+    "name": "伊方",
+    "en": "Ikata",
+    "lat": 33.4903,
+    "lon": 132.3097,
+    "color": "#c0e04f"
+  },
+  {
+    "id": "genkai",
+    "name": "玄海",
+    "en": "Genkai",
+    "lat": 33.5228,
+    "lon": 129.8353,
+    "color": "#4fe0c0"
+  },
+  {
+    "id": "sendai",
+    "name": "川内",
+    "en": "Sendai",
+    "lat": 31.8342,
+    "lon": 130.1897,
+    "color": "#6a9ee0"
+  },
+  {
+    "id": "ohma",
+    "name": "大間",
+    "en": "Ohma (建設中)",
+    "lat": 41.2867,
+    "lon": 140.925,
+    "color": "#a8a8b8"
+  },
+  {
+    "id": "maanshan",
+    "name": "台湾　第三原発",
+    "en": "Maanshan (Taiwan)",
+    "lat": 21.957,
+    "lon": 120.752,
+    "color": "#e8a33d"
+  }
+]

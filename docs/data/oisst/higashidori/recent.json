@@ -1,0 +1,10 @@
+{
+  "source": "oisst",
+  "plantId": "higashidori",
+  "requestedLat": 41.1875,
+  "requestedLon": 141.3839,
+  "actualLat": 41.125,
+  "actualLon": 141.125,
+  "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
+  "data": []
+}

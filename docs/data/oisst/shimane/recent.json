@@ -1,0 +1,10 @@
+{
+  "source": "oisst",
+  "plantId": "shimane",
+  "requestedLat": 35.5386,
+  "requestedLon": 132.9986,
+  "actualLat": 35.625,
+  "actualLon": 132.875,
+  "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
+  "data": []
+}
