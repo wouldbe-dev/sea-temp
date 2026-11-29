@@ -45,10 +45,13 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && contains(github.event.head_commit.modified, 'plants.json')) ||
-      (github.event_name == 'push' && contains(github.event.head_commit.added, 'plants.json'))
+      (github.event_name == 'push' && (
+        contains(github.event.head_commit.modified, 'plants.json') ||
+        contains(github.event.head_commit.added, 'plants.json') ||
+        contains(github.event.head_commit.modified, 'scripts/fetch_sst.py')
+      ))
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: write
     outputs:
@@ -56,12 +59,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -71,7 +74,7 @@ jobs:
           INPUT_PLANT: ${{ inputs.plant || '' }}
           INPUT_FULL: ${{ inputs.full || false }}
         run: |
-          ARGS="--source ${INPUT_SOURCE}"
+          ARGS="--source ${INPUT_SOURCE} --workers 3 --max-minutes 25"
           if [ -n "${INPUT_PLANT}" ]; then
             ARGS="${ARGS} --plant ${INPUT_PLANT}"
           fi
@@ -110,18 +113,20 @@ jobs:
 
     steps:
       - name: Checkout latest docs
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.update-data.outputs.commit_sha || github.sha }}
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

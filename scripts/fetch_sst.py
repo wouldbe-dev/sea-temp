@@ -11,29 +11,25 @@ NOAA ERDDAP (coastwatch.pfeg.noaa.gov) から
   - 確定済みの過去データ (history.json) と直近データ (recent.json) に分離
   - 毎日の自動更新では直近21日分のみ差分取得して recent.json だけを更新
   - recent.json は 1日1行フォーマットで Git 履歴の肥大化を最小限に抑制
-  - 新規地点が plants.json に追加された場合は自動で全期間を取得
+  - タイムバジェット (--max-minutes) による安全な中断・再開（途中経過を失わない）
+  - 既存の差分更新を優先処理し、残りの時間で未取得地点の全期間を順次補完
   - Python 3 標準ライブラリのみで動作（追加パッケージ不要）
-
-使い方:
-  python scripts/fetch_sst.py                       # 全ソース・全地点を差分更新
-  python scripts/fetch_sst.py --source oisst        # OISST のみ更新
-  python scripts/fetch_sst.py --plant tomari,genkai # 指定地点のみ更新
-  python scripts/fetch_sst.py --full                # 全期間を再取得
-  python scripts/fetch_sst.py --migrate-cache sst_cache  # 旧ローカルキャッシュから移行
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import math
 import os
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-socket.setdefaulttimeout(90)
+socket.setdefaulttimeout(45)
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANTS_PATH = os.path.join(ROOT_DIR, "plants.json")
@@ -43,13 +39,16 @@ MANIFEST_PATH = os.path.join(DATA_DIR, "manifest.json")
 RECENT_REFRESH_DAYS = 21  # 直近21日分はNRT→確定版への上書きのため毎回再取得
 ROLLOVER_JAN_DAY = 20     # 1月20日以降になったら前年分を確定済み history.json に統合
 
+_LOG_LOCK = threading.Lock()
+
 DATA_SOURCES = {
     "oisst": {
         "label": "NOAA OISST v2.1（0.25度グリッド, 1981年9月〜）",
         "short_label": "NOAA OISST v2.1",
         "resolution_deg": 0.25,
         "search_step_deg": 0.25,
-        "search_max_ring": 6,
+        "search_max_ring": 4,
+        "chunk_years": 2,
         "dataset_start": "1981-09-01",
         "sst_var": "sst",
         "has_zlev": True,
@@ -77,7 +76,8 @@ DATA_SOURCES = {
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
         "search_step_deg": 0.02,
-        "search_max_ring": 10,
+        "search_max_ring": 6,
+        "chunk_years": 1,  # MURは高解像度でERDDAP負荷が高いため1年チャンクに分割
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
         "has_zlev": False,
@@ -95,7 +95,8 @@ DATA_SOURCES = {
 
 def log(msg):
     ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
-    print(f"[{ts}] {msg}", flush=True)
+    with _LOG_LOCK:
+        print(f"[{ts}] {msg}", flush=True)
 
 
 def to360(lon):
@@ -191,10 +192,15 @@ def parse_erddap_csv(text, sst_var="sst", units="celsius"):
     return out, actual_lat, actual_lon
 
 
-def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_end=False):
+def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=2, use_last_for_end=False, timeout=45):
+    """ERDDAP から1チャンクを取得する。
+    (last) へのフォールバックは use_last_for_end=True の場合のみ使用し、
+    過去チャンクの失敗時に45年分一括リクエストになる事故を防ぐ。
+    """
     attempts = []
     for endpoint in source["endpoints"]:
-        for try_last in ([use_last_for_end] if use_last_for_end else [False, True]):
+        try_last_modes = [True] if use_last_for_end else [False]
+        for try_last in try_last_modes:
             url = build_url(endpoint, source, lat, lon, start_iso, end_iso, use_last_for_end=try_last)
             for attempt_num in range(retries + 1):
                 try:
@@ -202,7 +208,7 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_en
                         url,
                         headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"},
                     )
-                    with urllib.request.urlopen(req, timeout=90) as resp:
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
                         text = resp.read().decode("utf-8", errors="replace")
                         data, actual_lat, actual_lon = parse_erddap_csv(
                             text, sst_var=source["sst_var"], units=source["units"]
@@ -217,7 +223,7 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_en
                         break
                     if "axis minimum" in body or "axis maximum" in body:
                         break
-                    if e.code in (429, 503, 502, 504) and attempt_num < retries:
+                    if e.code in (429, 502, 503, 504) and attempt_num < retries:
                         time.sleep(3 * (attempt_num + 1))
                         continue
                     break
@@ -260,20 +266,30 @@ def build_date_chunks(start_iso, end_iso, dataset_start, max_years=2):
 
 
 def probe_has_data(lat, lon, source):
+    """5日間の小ウィンドウで海上格子点かどうかを高速判定する。
+    返り値: (status, actual_lat, actual_lon)
+      status: 'ocean' | 'land' | 'error'
+    """
     end = date.today() - timedelta(days=370)
-    start = end - timedelta(days=20)
+    start = end - timedelta(days=5)
     try:
         data, _, f_lat, f_lon = fetch_chunk(
-            lat, lon, start.isoformat(), end.isoformat(), source=source, retries=1
+            lat, lon, start.isoformat(), end.isoformat(),
+            source=source, retries=1, use_last_for_end=False, timeout=25,
         )
-        return len(data) > 0, f_lat, f_lon
+        if len(data) > 0:
+            return "ocean", f_lat, f_lon
+        return "land", f_lat, f_lon
     except RuntimeError:
-        return False, None, None
+        return "error", None, None
 
 
-def find_nearby_ocean_point(lat, lon, source):
+def find_nearby_ocean_point(lat, lon, source, max_probes=24, deadline=None):
+    """近隣の海上格子点を距離順に探索する。
+    ERDDAP の通信エラー (503等) が連続した場合は陸地と誤認せず即座に中断する。
+    """
     step = source.get("search_step_deg", source.get("resolution_deg", 0.25))
-    max_ring = source.get("search_max_ring", 6)
+    max_ring = source.get("search_max_ring", 4)
     log(f"  陸地判定: ({lat:.4f}, {lon:.4f}) は欠測のみのため近隣の海上格子点を探索中...")
     offsets = []
     for dlat in range(-max_ring, max_ring + 1):
@@ -285,16 +301,27 @@ def find_nearby_ocean_point(lat, lon, source):
     lon_scale = math.cos(math.radians(lat))
     offsets.sort(key=lambda o: (o[0] ** 2) + ((o[1] * lon_scale) ** 2))
 
-    for dlat, dlon in offsets:
+    consecutive_errors = 0
+    for idx, (dlat, dlon) in enumerate(offsets[:max_probes]):
+        if deadline is not None and time.monotonic() >= deadline:
+            log("  -> タイムバジェット到達のため近隣探索を中断")
+            return None, None
         try_lat = lat + dlat * step
         try_lon = lon + dlon * step
-        has_data, f_lat, f_lon = probe_has_data(try_lat, try_lon, source=source)
-        if has_data:
+        status, f_lat, f_lon = probe_has_data(try_lat, try_lon, source=source)
+        if status == "ocean":
             res_lat = f_lat if f_lat is not None else try_lat
             res_lon = f_lon if f_lon is not None else try_lon
-            log(f"  -> 近隣の海上格子点を発見: ({res_lat:.4f}, {res_lon:.4f})")
+            log(f"  -> 近隣の海上格子点を発見 ({idx+1}回目): ({res_lat:.4f}, {res_lon:.4f})")
             return res_lat, res_lon
-    log(f"  -> 近隣探索失敗（{len(offsets)}候補すべて欠測）")
+        if status == "error":
+            consecutive_errors += 1
+            if consecutive_errors >= 2:
+                log("  -> ERDDAP 応答エラーが連続したため近隣探索を中断します")
+                return None, None
+        else:
+            consecutive_errors = 0
+    log(f"  -> 近隣探索終了（上位{min(len(offsets), max_probes)}候補で海上点未発見）")
     return None, None
 
 
@@ -430,31 +457,56 @@ def compute_relocated_note(source, req_lat, req_lon, actual_lat, actual_lon):
     return None
 
 
-def fetch_range_for_plant(source_id, plant, start_iso, end_iso, query_lat, query_lon, delay=0.4, allow_relocate=True):
+def fetch_range_for_plant(
+    source_id, plant, start_iso, end_iso, query_lat, query_lon,
+    delay=0.3, allow_relocate=True, deadline=None,
+):
     source = DATA_SOURCES[source_id]
-    chunks = build_date_chunks(start_iso, end_iso, source["dataset_start"], max_years=2)
+    chunk_years = source.get("chunk_years", 2)
+    chunks = build_date_chunks(start_iso, end_iso, source["dataset_start"], max_years=chunk_years)
     today = date.today()
     y1, m1, d1 = map(int, end_iso.split("-"))
     end_is_recent = (today - date(y1, m1, d1)).days <= 30
+
+    # 初回全期間取得で未確認座標の場合、重い2年/1年チャンクを投げる前に5日ウィンドウで陸地チェック
+    if allow_relocate and len(chunks) > 1:
+        status, f_lat, f_lon = probe_has_data(query_lat, query_lon, source=source)
+        if status == "land":
+            new_lat, new_lon = find_nearby_ocean_point(query_lat, query_lon, source=source, deadline=deadline)
+            if new_lat is None:
+                return {}, None, None, None, [("probe", "land")], False
+            query_lat, query_lon = new_lat, new_lon
+            allow_relocate = False
+        elif status == "error":
+            log(f"  [WARN] {plant['name']} ({source_id}) 事前プローブで通信エラー。今回はスキップします。")
+            return {}, None, None, None, [("probe", "error")], False
 
     fetched = {}
     actual_lat = None
     actual_lon = None
     used_endpoint = None
     failed_chunks = []
+    hit_deadline = False
+    consecutive_failures = 0
 
     for i, (cs, ce) in enumerate(chunks):
+        if deadline is not None and time.monotonic() >= deadline:
+            log(f"  [TIME] {plant['name']} ({source_id}): タイムバジェット到達（{i}/{len(chunks)}チャンク完了で途中保存）")
+            hit_deadline = True
+            break
+
         use_last = (i == len(chunks) - 1) and end_is_recent
         try:
             rows, ep_name, f_lat, f_lon = fetch_chunk(
                 query_lat, query_lon, cs, ce, source=source, use_last_for_end=use_last
             )
+            consecutive_failures = 0
             if i == 0 and len(rows) == 0 and allow_relocate:
-                new_lat, new_lon = find_nearby_ocean_point(query_lat, query_lon, source=source)
+                new_lat, new_lon = find_nearby_ocean_point(query_lat, query_lon, source=source, deadline=deadline)
                 if new_lat is not None:
                     return fetch_range_for_plant(
                         source_id, plant, start_iso, end_iso, new_lat, new_lon,
-                        delay=delay, allow_relocate=False,
+                        delay=delay, allow_relocate=False, deadline=deadline,
                     )
             if f_lat is not None:
                 actual_lat = f_lat
@@ -464,59 +516,74 @@ def fetch_range_for_plant(source_id, plant, start_iso, end_iso, query_lat, query
             for d, v in rows:
                 fetched[d] = v
         except RuntimeError as e:
-            log(f"  [WARN] チャンク {cs}〜{ce} 取得失敗: {e}")
+            log(f"  [WARN] {plant['name']} ({source_id}) チャンク {cs}〜{ce} 取得失敗: {str(e).splitlines()[0]}")
             failed_chunks.append((cs, ce))
+            consecutive_failures += 1
+            # 連続失敗時は途中抜け（穴あき履歴）を防ぎつつ次回の再実行に委ねるため打ち切る
+            if consecutive_failures >= 2 or len(chunks) > 2:
+                log(f"  [WARN] {plant['name']} ({source_id}): 連続エラー回避のため残りのチャンクを次回に繰り越します。")
+                break
         if delay > 0 and i < len(chunks) - 1:
             time.sleep(delay)
 
-    return fetched, actual_lat, actual_lon, used_endpoint, failed_chunks
+    return fetched, actual_lat, actual_lon, used_endpoint, failed_chunks, hit_deadline
 
 
-def update_one(source_id, plant, force_full=False, delay=0.4):
+def plan_plant_task(source_id, plant, force_full=False):
+    """既存データの有無を調べ、差分更新(priority=0) か 初回全期間(priority=1) かを判定する。"""
     source = DATA_SOURCES[source_id]
     today = date.today()
-    end_iso = today.isoformat()
-
     if force_full:
-        records, actual_lat, actual_lon, used_endpoint = {}, None, None, None
-    else:
-        records, actual_lat, actual_lon, used_endpoint = load_existing_series(source_id, plant)
+        return 1, "全期間再取得", source["dataset_start"], {}, None, None, None
 
+    records, actual_lat, actual_lon, used_endpoint = load_existing_series(source_id, plant)
     if records:
         sorted_dates = sorted(records.keys())
         earliest_date = sorted_dates[0]
         latest_date = sorted_dates[-1]
-        # 履歴がデータセット開始年付近から揃っているか確認（途中欠けが無ければ差分取得）
         ds_start_year = int(source["dataset_start"][:4])
         earliest_year = int(earliest_date[:4])
         if earliest_year <= ds_start_year + 2:
             y, m, d = map(int, latest_date.split("-"))
             latest_dt = date(y, m, d)
-            inc_start_dt = min(latest_dt - timedelta(days=RECENT_REFRESH_DAYS), today - timedelta(days=RECENT_REFRESH_DAYS))
+            inc_start_dt = min(
+                latest_dt - timedelta(days=RECENT_REFRESH_DAYS),
+                today - timedelta(days=RECENT_REFRESH_DAYS),
+            )
             ds_y, ds_m, ds_d = map(int, source["dataset_start"].split("-"))
             inc_start_dt = max(inc_start_dt, date(ds_y, ds_m, ds_d))
-            start_iso = inc_start_dt.isoformat()
-            mode = "差分"
-        else:
-            start_iso = source["dataset_start"]
-            mode = "全期間補完"
-    else:
-        start_iso = source["dataset_start"]
-        mode = "初回全期間"
+            # ギャップが2年未満なら高速差分更新(priority=0)、大きければ補完(priority=1)
+            gap_days = (today - inc_start_dt).days
+            prio = 0 if gap_days <= 600 else 1
+            return prio, "差分", inc_start_dt.isoformat(), records, actual_lat, actual_lon, used_endpoint
+        return 1, "全期間補完", source["dataset_start"], records, actual_lat, actual_lon, used_endpoint
+
+    return 2, "初回全期間", source["dataset_start"], {}, None, None, None
+
+
+def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
+    if deadline is not None and time.monotonic() >= deadline:
+        return True, False, True
+
+    today = date.today()
+    end_iso = today.isoformat()
+    _, mode, start_iso, records, actual_lat, actual_lon, used_endpoint = plan_plant_task(
+        source_id, plant, force_full=force_full
+    )
 
     query_lat = actual_lat if actual_lat is not None else plant["lat"]
     query_lon = actual_lon if actual_lon is not None else plant["lon"]
     allow_relocate = actual_lat is None
 
     log(f"[{source_id}] {plant['name']} ({plant['id']}) {mode}取得: {start_iso} 〜 {end_iso}")
-    new_rows, f_lat, f_lon, ep_name, failed = fetch_range_for_plant(
+    new_rows, f_lat, f_lon, ep_name, failed, hit_deadline = fetch_range_for_plant(
         source_id, plant, start_iso, end_iso, query_lat, query_lon,
-        delay=delay, allow_relocate=allow_relocate,
+        delay=delay, allow_relocate=allow_relocate, deadline=deadline,
     )
 
     if not new_rows and not records:
-        log(f"  [ERROR] {plant['name']} ({source_id}) のデータを1件も取得できませんでした。")
-        return False, False
+        log(f"  [WARN] {plant['name']} ({source_id}) は今回データを取得できませんでした。")
+        return False, False, hit_deadline
 
     if new_rows:
         records.update(new_rows)
@@ -530,11 +597,11 @@ def update_one(source_id, plant, force_full=False, delay=0.4):
     changed = save_split_series(source_id, plant, records, actual_lat, actual_lon, used_endpoint, today=today)
     latest_after = max(records.keys()) if records else "-"
     log(
-        f"  -> 完了: 今回取得 {len(new_rows)}日 / 累計 {len(records)}日 (最新: {latest_after})"
+        f"  -> 完了: [{source_id}] {plant['name']} 今回+{len(new_rows)}日 / 累計{len(records)}日 (最新: {latest_after})"
         f"{' [更新あり]' if changed else ' [変更なし]'}"
-        f"{f' [一部失敗: {len(failed)}チャンク]' if failed else ''}"
+        f"{f' [一部繰り越し: {len(failed)}件]' if failed else ''}"
     )
-    return True, changed
+    return True, changed, hit_deadline
 
 
 def build_manifest(plants, force_update_timestamp=False):
@@ -613,7 +680,6 @@ def build_manifest(plants, force_update_timestamp=False):
 
         plants_meta.append(entry)
 
-    # 内容に変更がなければ generatedAt を据え置いて不要なコミットを防ぐ
     old_core = {
         "sources": existing_manifest.get("sources"),
         "latestBySource": existing_manifest.get("latestBySource"),
@@ -654,7 +720,6 @@ def migrate_legacy_cache(cache_dir, plants):
         log(f"[ERROR] キャッシュフォルダが見つかりません: {cache_dir}")
         return
 
-    # (source_id, lat, lon) ごとにファイルをグループ化
     groups = {}
     for fname in sorted(os.listdir(cache_dir)):
         if not fname.endswith(".json"):
@@ -672,7 +737,6 @@ def migrate_legacy_cache(cache_dir, plants):
             continue
         groups.setdefault((src, clat, clon), []).append(os.path.join(cache_dir, fname))
 
-    # 各ソースごとに (cache座標, plant) の距離を計算し、1対1で最も近いペアを割り当てる
     max_dist = {"oisst": 0.30, "mur": 0.12}
     for sid in DATA_SOURCES:
         candidates = []
@@ -692,7 +756,6 @@ def migrate_legacy_cache(cache_dir, plants):
         for dist, coord, plant, fpaths in candidates:
             if coord in used_coords or plant["id"] in used_plants:
                 continue
-            # 大間(41.2867,140.9250) と 東通(41.1875,141.3839) のような曖昧ケースを除外しつつ最良マッチ採用
             used_coords.add(coord)
             used_plants.add(plant["id"])
 
@@ -731,7 +794,9 @@ def main():
     parser.add_argument("--source", default="all", choices=["all", "oisst", "mur"], help="取得するデータソース")
     parser.add_argument("--plant", default="", help="対象地点ID（カンマ区切り、省略時は全地点）")
     parser.add_argument("--full", action="store_true", help="既存データを無視して全期間を再取得")
-    parser.add_argument("--delay", type=float, default=0.4, help="リクエスト間の待機秒数")
+    parser.add_argument("--delay", type=float, default=0.3, help="リクエスト間の待機秒数")
+    parser.add_argument("--workers", type=int, default=3, help="同時取得ワーカー数（デフォルト: 3）")
+    parser.add_argument("--max-minutes", type=float, default=25.0, help="タイムバジェット（分）。到達時は安全に途中保存して終了（0で無制限）")
     parser.add_argument("--migrate-cache", default="", help="旧 sst_cache フォルダから docs/data へ移行する")
     parser.add_argument("--manifest-only", action="store_true", help="manifest.json のみ再生成する")
     args = parser.parse_args()
@@ -755,24 +820,51 @@ def main():
 
     target_sources = list(DATA_SOURCES.keys()) if args.source == "all" else [args.source]
 
+    # 高速な差分更新（既存データあり）を先に終わらせ、残りの時間で未取得地点の全期間を補完する
+    tasks = []
+    for sid in target_sources:
+        for plant in target_plants:
+            prio, _, _, _, _, _, _ = plan_plant_task(sid, plant, force_full=args.full)
+            tasks.append((prio, sid, plant))
+    tasks.sort(key=lambda t: (t[0], 0 if t[1] == "oisst" else 1))
+
+    deadline = (time.monotonic() + args.max_minutes * 60.0) if args.max_minutes > 0 else None
+    workers = max(1, min(args.workers, 6))
+    log(f"取得開始: 全{len(tasks)}タスク / workers={workers} / max_minutes={args.max_minutes}")
+
     ok_count = 0
     fail_count = 0
     any_changed = False
+    stopped_by_deadline = False
 
-    for sid in target_sources:
-        for plant in target_plants:
-            ok, changed = update_one(sid, plant, force_full=args.full, delay=args.delay)
-            if ok:
-                ok_count += 1
-            else:
-                fail_count += 1
-            if changed:
-                any_changed = True
-            if args.delay > 0:
-                time.sleep(args.delay)
+    # 優先度グループごとに実行（差分更新を確実に完了させてから初回全期間へ進む）
+    for prio in sorted({t[0] for t in tasks}):
+        group = [(sid, plant) for p, sid, plant in tasks if p == prio]
+        if deadline is not None and time.monotonic() >= deadline:
+            stopped_by_deadline = True
+            break
+
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = [
+                ex.submit(update_one, sid, plant, args.full, args.delay, deadline)
+                for sid, plant in group
+            ]
+            for fut in as_completed(futs):
+                ok, changed, hit_dl = fut.result()
+                if ok:
+                    ok_count += 1
+                else:
+                    fail_count += 1
+                if changed:
+                    any_changed = True
+                if hit_dl:
+                    stopped_by_deadline = True
 
     build_manifest(plants, force_update_timestamp=any_changed)
-    log(f"全処理完了: 成功={ok_count}, 失敗={fail_count}")
+    log(
+        f"全処理完了: 成功={ok_count}, 失敗={fail_count}"
+        f"{' (タイムバジェット到達のため残りは次回に繰り越し)' if stopped_by_deadline else ''}"
+    )
 
     if ok_count == 0 and fail_count > 0:
         sys.exit(1)

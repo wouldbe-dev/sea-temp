@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-29T12:40:15Z",
-  "generatedAtJst": "2026-11-29 21:40 JST",
+  "generatedAt": "2026-11-29T23:42:05Z",
+  "generatedAtJst": "2026-11-30 08:42 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "latestBySource": {
-    "oisst": "2025-08-31",
+    "oisst": "2026-11-14",
     "mur": "2026-05-31"
   },
   "plants": [
@@ -33,10 +33,10 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2025-08-31",
-          "count": 14877,
+          "endDate": "2026-11-14",
+          "count": 15315,
           "hasHistory": true,
-          "hasRecent": false,
+          "hasRecent": true,
           "actualLat": 43.125,
           "actualLon": 140.375,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）"
