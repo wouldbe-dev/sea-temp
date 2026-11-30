@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "tsuruga",
+  "requestedLat": 35.747278,
+  "requestedLon": 136.024832,
+  "actualLat": 35.74,
+  "actualLon": 136.03,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

@@ -5,7 +5,7 @@
   "requestedLon": 130.183887,
   "actualLat": 31.875,
   "actualLon": 130.125,
-  "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）",
+  "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
   "data": [
     ["2026-01-01",19.16],
     ["2026-01-02",19.11],

@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "ohi",
+  "requestedLat": 35.543143,
+  "requestedLon": 135.664932,
+  "actualLat": 35.54,
+  "actualLon": 135.67,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

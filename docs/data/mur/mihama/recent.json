@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "mihama",
+  "requestedLat": 35.708776,
+  "requestedLon": 135.967627,
+  "actualLat": 35.71,
+  "actualLon": 135.97,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

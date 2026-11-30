@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "fukushima2",
+  "requestedLat": 37.3167,
+  "requestedLon": 141.025,
+  "actualLat": 37.32,
+  "actualLon": 141.03,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}
