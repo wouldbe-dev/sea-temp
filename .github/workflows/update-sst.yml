@@ -42,7 +42,7 @@ concurrency:
 jobs:
   update-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: write
     outputs:
@@ -62,7 +62,7 @@ jobs:
           else
             CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "plants.json")
             echo "Changed files: $CHANGED"
-            if echo "$CHANGED" | grep -qE '^(plants\.json|scripts/fetch_sst\.py)$'; then
+            if echo "$CHANGED" | grep -qE '^(plants\.json|scripts/fetch_sst\.py|\.github/workflows/update-sst\.yml)$'; then
               echo "run_fetch=true" >> "$GITHUB_OUTPUT"
             else
               echo "run_fetch=false" >> "$GITHUB_OUTPUT"
@@ -82,7 +82,7 @@ jobs:
           INPUT_PLANT: ${{ inputs.plant || '' }}
           INPUT_FULL: ${{ inputs.full || false }}
         run: |
-          ARGS="--source ${INPUT_SOURCE} --workers 3 --max-minutes 25"
+          ARGS="--source ${INPUT_SOURCE} --workers 4 --max-minutes 38"
           if [ -n "${INPUT_PLANT}" ]; then
             ARGS="${ARGS} --plant ${INPUT_PLANT}"
           fi
