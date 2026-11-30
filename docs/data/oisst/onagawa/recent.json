@@ -1,8 +1,8 @@
 {
   "source": "oisst",
   "plantId": "onagawa",
-  "requestedLat": 38.4,
-  "requestedLon": 141.5,
+  "requestedLat": 38.403603,
+  "requestedLon": 141.504857,
   "actualLat": 38.375,
   "actualLon": 141.625,
   "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",

@@ -1,8 +1,8 @@
 {
   "source": "oisst",
   "plantId": "tomari",
-  "requestedLat": 43.0392,
-  "requestedLon": 140.5147,
+  "requestedLat": 43.031058,
+  "requestedLon": 140.50511,
   "actualLat": 43.125,
   "actualLon": 140.375,
   "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
