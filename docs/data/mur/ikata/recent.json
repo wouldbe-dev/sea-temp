@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "ikata",
+  "requestedLat": 33.494215,
+  "requestedLon": 132.309106,
+  "actualLat": 33.5,
+  "actualLon": 132.31,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

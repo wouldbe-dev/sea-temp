@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "shimane",
+  "requestedLat": 35.543914,
+  "requestedLon": 133.000526,
+  "actualLat": 35.55,
+  "actualLon": 133.0,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

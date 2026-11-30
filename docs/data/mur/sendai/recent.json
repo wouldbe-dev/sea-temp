@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "sendai",
+  "requestedLat": 31.834888,
+  "requestedLon": 130.183887,
+  "actualLat": 31.83,
+  "actualLon": 130.18,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

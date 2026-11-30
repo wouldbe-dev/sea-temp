@@ -1,0 +1,10 @@
+{
+  "source": "mur",
+  "plantId": "maanshan",
+  "requestedLat": 21.954768,
+  "requestedLon": 120.756597,
+  "actualLat": 21.95,
+  "actualLon": 120.76,
+  "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+  "data": []
+}

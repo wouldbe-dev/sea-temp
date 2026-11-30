@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30T06:57:55Z",
-  "generatedAtJst": "2026-11-30 15:57 JST",
+  "generatedAt": "2026-11-30T07:52:05Z",
+  "generatedAtJst": "2026-11-30 16:52 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -39,12 +39,12 @@
           "hasRecent": true,
           "actualLat": 43.125,
           "actualLon": 140.375,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
           "endDate": "2026-11-28",
-          "count": 8579,
+          "count": 8945,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 43.03,
@@ -69,7 +69,7 @@
           "hasRecent": true,
           "actualLat": 41.125,
           "actualLon": 141.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -99,12 +99,12 @@
           "hasRecent": true,
           "actualLat": 38.375,
           "actualLon": 141.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
           "endDate": "2026-11-28",
-          "count": 8579,
+          "count": 8945,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 38.4,
@@ -129,12 +129,12 @@
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 141.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
           "endDate": "2026-11-28",
-          "count": 8579,
+          "count": 8945,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.42,
@@ -159,14 +159,14 @@
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 141.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2023-05-31",
-          "count": 7668,
+          "endDate": "2026-11-28",
+          "count": 8945,
           "hasHistory": true,
-          "hasRecent": false,
+          "hasRecent": true,
           "actualLat": 37.32,
           "actualLon": 141.03,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
@@ -189,7 +189,7 @@
           "hasRecent": true,
           "actualLat": 36.375,
           "actualLon": 140.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -219,7 +219,7 @@
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 138.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -250,7 +250,7 @@
           "hasRecent": true,
           "actualLat": 37.125,
           "actualLon": 136.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -280,7 +280,7 @@
           "hasRecent": true,
           "actualLat": 34.625,
           "actualLon": 138.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -310,14 +310,14 @@
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.875,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2023-05-31",
-          "count": 7668,
+          "endDate": "2026-11-28",
+          "count": 8945,
           "hasHistory": true,
-          "hasRecent": false,
+          "hasRecent": true,
           "actualLat": 35.74,
           "actualLon": 136.03,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
@@ -340,14 +340,14 @@
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.875,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2023-05-31",
-          "count": 7668,
+          "endDate": "2026-11-28",
+          "count": 8945,
           "hasHistory": true,
-          "hasRecent": false,
+          "hasRecent": true,
           "actualLat": 35.71,
           "actualLon": 135.97,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
@@ -370,14 +370,14 @@
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2023-05-31",
-          "count": 7668,
+          "endDate": "2026-11-28",
+          "count": 8945,
           "hasHistory": true,
-          "hasRecent": false,
+          "hasRecent": true,
           "actualLat": 35.54,
           "actualLon": 135.67,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
@@ -400,7 +400,7 @@
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.625,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -430,7 +430,17 @@
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 133.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2004-09-17",
+          "count": 840,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 35.55,
+          "actualLon": 133.0,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -450,7 +460,17 @@
           "hasRecent": true,
           "actualLat": 33.375,
           "actualLon": 132.375,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2004-09-17",
+          "count": 840,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 33.5,
+          "actualLon": 132.31,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -470,7 +490,7 @@
           "hasRecent": true,
           "actualLat": 33.625,
           "actualLon": 129.875,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -500,7 +520,17 @@
           "hasRecent": true,
           "actualLat": 31.875,
           "actualLon": 130.125,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2004-05-20",
+          "count": 720,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 31.83,
+          "actualLon": 130.18,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -520,7 +550,7 @@
           "hasRecent": true,
           "actualLat": 41.375,
           "actualLon": 140.875,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
         }
       }
     },
@@ -540,7 +570,17 @@
           "hasRecent": true,
           "actualLat": 21.875,
           "actualLon": 120.875,
-          "usedEndpoint": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）"
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2004-01-21",
+          "count": 600,
+          "hasHistory": true,
+          "hasRecent": false,
+          "actualLat": 21.95,
+          "actualLon": 120.76,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     }
