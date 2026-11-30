@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-29T23:42:05Z",
-  "generatedAtJst": "2026-11-30 08:42 JST",
+  "generatedAt": "2026-11-30T00:13:29Z",
+  "generatedAtJst": "2026-11-30 09:13 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -27,8 +27,8 @@
       "id": "tomari",
       "name": "泊",
       "en": "Tomari",
-      "lat": 43.0392,
-      "lon": 140.5147,
+      "lat": 43.031058,
+      "lon": 140.50511,
       "color": "#3fc1c9",
       "sources": {
         "oisst": {
@@ -49,8 +49,7 @@
           "hasRecent": true,
           "actualLat": 43.04,
           "actualLon": 140.49,
-          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
-          "relocatedNote": "指定地点（43.0392, 140.5147）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（43.0400, 140.4900）のデータを代わりに使用しています。"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -88,8 +87,8 @@
       "id": "onagawa",
       "name": "女川",
       "en": "Onagawa",
-      "lat": 38.4,
-      "lon": 141.5,
+      "lat": 38.403603,
+      "lon": 141.504857,
       "color": "#7b7fe0",
       "sources": {
         "oisst": {
@@ -111,7 +110,7 @@
           "actualLat": 38.4,
           "actualLon": 141.48,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
-          "relocatedNote": "指定地点（38.4000, 141.5000）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（38.4000, 141.4800）のデータを代わりに使用しています。"
+          "relocatedNote": "指定地点（38.4036, 141.5049）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（38.4000, 141.4800）のデータを代わりに使用しています。"
         }
       }
     },
@@ -269,8 +268,8 @@
       "id": "tsuruga",
       "name": "敦賀",
       "en": "Tsuruga",
-      "lat": 35.5544,
-      "lon": 135.9903,
+      "lat": 35.747278,
+      "lon": 136.024832,
       "color": "#4fa5e0",
       "sources": {
         "oisst": {
@@ -292,7 +291,7 @@
           "actualLat": 35.55,
           "actualLon": 135.89,
           "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
-          "relocatedNote": "指定地点（35.5544, 135.9903）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5500, 135.8900）のデータを代わりに使用しています。"
+          "relocatedNote": "指定地点（35.7473, 136.0248）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5500, 135.8900）のデータを代わりに使用しています。"
         }
       }
     },
@@ -300,8 +299,8 @@
       "id": "mihama",
       "name": "美浜",
       "en": "Mihama",
-      "lat": 35.7042,
-      "lon": 135.9628,
+      "lat": 35.708776,
+      "lon": 135.967627,
       "color": "#9a4fe0",
       "sources": {
         "oisst": {
@@ -330,8 +329,8 @@
       "id": "ohi",
       "name": "大飯",
       "en": "Ohi",
-      "lat": 35.5386,
-      "lon": 135.6497,
+      "lat": 35.543143,
+      "lon": 135.664932,
       "color": "#e04f9a",
       "sources": {
         "oisst": {
@@ -352,7 +351,8 @@
           "hasRecent": true,
           "actualLat": 35.54,
           "actualLon": 135.63,
-          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "relocatedNote": "指定地点（35.5431, 135.6649）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5400, 135.6300）のデータを代わりに使用しています。"
         }
       }
     },
@@ -390,8 +390,8 @@
       "id": "shimane",
       "name": "島根",
       "en": "Shimane",
-      "lat": 35.5386,
-      "lon": 132.9986,
+      "lat": 35.543914,
+      "lon": 133.000526,
       "color": "#e0894f",
       "sources": {
         "oisst": {
@@ -412,8 +412,7 @@
           "hasRecent": true,
           "actualLat": 35.56,
           "actualLon": 133.0,
-          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
-          "relocatedNote": "指定地点（35.5386, 132.9986）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.5600, 133.0000）のデータを代わりに使用しています。"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -421,8 +420,8 @@
       "id": "ikata",
       "name": "伊方",
       "en": "Ikata",
-      "lat": 33.4903,
-      "lon": 132.3097,
+      "lat": 33.494215,
+      "lon": 132.309106,
       "color": "#c0e04f",
       "sources": {
         "oisst": {
@@ -481,8 +480,8 @@
       "id": "sendai",
       "name": "川内",
       "en": "Sendai",
-      "lat": 31.8342,
-      "lon": 130.1897,
+      "lat": 31.834888,
+      "lon": 130.183887,
       "color": "#6a9ee0",
       "sources": {
         "oisst": {
@@ -503,8 +502,7 @@
           "hasRecent": true,
           "actualLat": 31.83,
           "actualLon": 130.17,
-          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
-          "relocatedNote": "指定地点（31.8342, 130.1897）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（31.8300, 130.1700）のデータを代わりに使用しています。"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -521,8 +519,8 @@
       "id": "maanshan",
       "name": "台湾　第三原発",
       "en": "Maanshan (Taiwan)",
-      "lat": 21.957,
-      "lon": 120.752,
+      "lat": 21.954768,
+      "lon": 120.756597,
       "color": "#e8a33d",
       "sources": {
         "oisst": {

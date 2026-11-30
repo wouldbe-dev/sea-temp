@@ -75,8 +75,8 @@ DATA_SOURCES = {
         "label": "GHRSST MUR（0.01度=約1kmグリッド, 2002年6月〜）",
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
-        "search_step_deg": 0.02,
-        "search_max_ring": 6,
+        "search_step_deg": 0.01,
+        "search_max_ring": 8,
         "chunk_years": 1,  # MURは高解像度でERDDAP負荷が高いため1年チャンクに分割
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
@@ -378,8 +378,24 @@ def write_if_changed(path, content):
     return True
 
 
+def same_oisst_cell(req_lat, req_lon, new_lat, new_lon, actual_lat, actual_lon):
+    """OISST(0.25度グリッド)で新旧座標が同じ格子点に対応する場合は再取得を省略できる。"""
+    def snap(v):
+        return round((v - 0.125) / 0.25) * 0.25 + 0.125
+
+    old_snap = (snap(req_lat), snap(req_lon))
+    new_snap = (snap(new_lat), snap(new_lon))
+    if actual_lat is not None and actual_lon is not None:
+        if abs(actual_lat - new_snap[0]) < 1e-4 and abs(actual_lon - new_snap[1]) < 1e-4:
+            return True
+    # 新旧とも同じ0.25度セル（例: 陸地セルから近隣海上点へ移設済み）なら同一扱い
+    if old_snap == new_snap and math.hypot(new_lat - req_lat, new_lon - req_lon) < 0.05:
+        return True
+    return False
+
+
 def load_existing_series(source_id, plant):
-    """既存の history.json / recent.json を読み込んで統合する。座標が変わっていたらリセット。"""
+    """既存の history.json / recent.json を読み込んで統合する。格子点が変わる座標変更時はリセット。"""
     pdir = plant_data_dir(source_id, plant["id"])
     hist = load_json_if_exists(os.path.join(pdir, "history.json"))
     rec = load_json_if_exists(os.path.join(pdir, "recent.json"))
@@ -392,16 +408,23 @@ def load_existing_series(source_id, plant):
     for part in (hist, rec):
         if not part:
             continue
-        req_lat = part.get("requestedLat")
-        req_lon = part.get("requestedLon")
-        if req_lat is not None and req_lon is not None:
-            if abs(req_lat - plant["lat"]) > 0.0005 or abs(req_lon - plant["lon"]) > 0.0005:
-                log(f"  座標変更を検出 ({req_lat},{req_lon}) -> ({plant['lat']},{plant['lon']})。全期間を再取得します。")
-                return {}, None, None, None
         if part.get("actualLat") is not None:
             actual_lat = part["actualLat"]
         if part.get("actualLon") is not None:
             actual_lon = part["actualLon"]
+
+    for part in (hist, rec):
+        if not part:
+            continue
+        req_lat = part.get("requestedLat")
+        req_lon = part.get("requestedLon")
+        if req_lat is not None and req_lon is not None:
+            if abs(req_lat - plant["lat"]) > 0.0005 or abs(req_lon - plant["lon"]) > 0.0005:
+                if source_id == "oisst" and same_oisst_cell(req_lat, req_lon, plant["lat"], plant["lon"], actual_lat, actual_lon):
+                    pass  # 同じ0.25度格子点のため既存45年分データをそのまま再利用
+                else:
+                    log(f"  [{source_id}] {plant['name']} 座標変更を検出 ({req_lat},{req_lon}) -> ({plant['lat']},{plant['lon']})。新地点で再取得します。")
+                    return {}, None, None, None
         if part.get("usedEndpoint"):
             used_endpoint = part["usedEndpoint"]
         for row in part.get("data", []):

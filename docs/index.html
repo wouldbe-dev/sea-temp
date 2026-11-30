@@ -328,6 +328,15 @@ function parseISODate(iso){
 }
 
 function getLatestDateForSource(sourceId){
+  let selectedMax = null;
+  selected.forEach(name => {
+    const p = plants.find(x => x.name === name);
+    const meta = p && p.sources ? p.sources[sourceId] : null;
+    if(meta && meta.endDate && (!selectedMax || meta.endDate > selectedMax)){
+      selectedMax = meta.endDate;
+    }
+  });
+  if(selectedMax) return selectedMax;
   if(manifest && manifest.latestBySource && manifest.latestBySource[sourceId]){
     return manifest.latestBySource[sourceId];
   }
@@ -339,13 +348,14 @@ function getLatestDateForSource(sourceId){
 function applyPresetDates(presetVal){
   const src = getCurrentSource();
   const latestISO = getLatestDateForSource(currentSourceId);
+  const globalLatest = (manifest && manifest.latestBySource && manifest.latestBySource[currentSourceId]) || latestISO;
   const startInput = document.getElementById('startDate');
   const endInput = document.getElementById('endDate');
 
   startInput.min = src.datasetStart;
   endInput.min = src.datasetStart;
-  endInput.max = latestISO;
-  startInput.max = latestISO;
+  endInput.max = globalLatest;
+  startInput.max = globalLatest;
 
   if(presetVal === 'custom') return;
   endInput.value = latestISO;
@@ -1355,6 +1365,11 @@ async function doRender(resetBaseline=true){
   if(currentFetchController){ currentFetchController.abort(); }
   currentFetchController = new AbortController();
   const {signal} = currentFetchController;
+
+  const presetVal = document.getElementById('presetRange').value;
+  if(presetVal !== 'custom'){
+    applyPresetDates(presetVal);
+  }
 
   const startISO = document.getElementById('startDate').value;
   const endISO = document.getElementById('endDate').value;
