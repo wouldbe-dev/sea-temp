@@ -87,8 +87,9 @@ DATA_SOURCES = {
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
         "search_radius_deg": 0.06,
-        "chunk_years": 1,  # MURは高解像度でERDDAP負荷が高いため1年チャンクに分割
-        "max_concurrent": 2,  # pfeg.noaa.govの同時接続制限(503)を避けるためMURは最大2並列
+        "chunk_years": 1,
+        "max_chunk_days": 120,  # MURは4ヶ月単位で取得（2023年以降のタイムアウト防止・高速安定化）
+        "max_concurrent": 2,
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
         "has_zlev": False,
@@ -277,7 +278,19 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_en
     raise RuntimeError("\n".join(attempts))
 
 
-def build_date_chunks(start_iso, end_iso, dataset_start, max_years=2):
+def build_date_chunks(start_iso, end_iso, dataset_start, max_years=2, max_chunk_days=None):
+    if max_chunk_days:
+        start = date.fromisoformat(start_iso)
+        end = date.fromisoformat(end_iso)
+        chunks = []
+        cur = start
+        step = timedelta(days=max_chunk_days - 1)
+        while cur <= end:
+            ce = min(cur + step, end)
+            chunks.append((cur.isoformat(), ce.isoformat()))
+            cur = ce + timedelta(days=1)
+        return chunks
+
     anchor_y, anchor_m, anchor_d = map(int, dataset_start.split("-"))
     anchor = date(anchor_y, anchor_m, anchor_d)
 
@@ -541,13 +554,64 @@ def compute_relocated_note(source, req_lat, req_lon, actual_lat, actual_lon):
     return None
 
 
+def fetch_chunk_adaptive(lat, lon, start_iso, end_iso, source, use_last_for_end=False, deadline=None):
+    """1チャンクを取得する。タイムアウト等で失敗し区間が45日以上ある場合は
+    自動的に半分に再分割して再試行し、特定年の高負荷による欠落を防ぐ。
+    """
+    if deadline is not None and time.monotonic() >= deadline:
+        raise TimeoutError("deadline")
+    d0 = date.fromisoformat(start_iso)
+    d1 = date.fromisoformat(end_iso)
+    span_days = (d1 - d0).days
+    # 大きいチャンクは長々と粘るより早めに半分へ分割した方が高速かつ確実
+    retries = 0 if span_days >= 60 else 2
+    timeout = 35 if span_days >= 60 else 45
+    try:
+        return fetch_chunk(
+            lat, lon, start_iso, end_iso,
+            source=source, retries=retries, use_last_for_end=use_last_for_end, timeout=timeout,
+        )
+    except RuntimeError:
+        if span_days < 45:
+            raise
+        mid = d0 + timedelta(days=span_days // 2)
+        left_end = mid.isoformat()
+        right_start = (mid + timedelta(days=1)).isoformat()
+        log(f"  [SPLIT] {start_iso}〜{end_iso} ({span_days+1}日) を2分割して再試行します ({start_iso}〜{left_end} / {right_start}〜{end_iso})")
+        rows1, ep1, lat1, lon1 = fetch_chunk_adaptive(
+            lat, lon, start_iso, left_end, source, use_last_for_end=False, deadline=deadline
+        )
+        rows2, ep2, lat2, lon2 = fetch_chunk_adaptive(
+            lat, lon, right_start, end_iso, source, use_last_for_end=use_last_for_end, deadline=deadline
+        )
+        return rows1 + rows2, (ep2 or ep1), (lat2 if lat2 is not None else lat1), (lon2 if lon2 is not None else lon1)
+
+
+def find_internal_gaps(records, min_gap_days=60):
+    """既存レコード内部に min_gap_days 日を超える欠落穴があれば (start_iso, end_iso) のリストで返す。"""
+    if len(records) < 2:
+        return []
+    sd = sorted(records.keys())
+    gaps = []
+    for i in range(1, len(sd)):
+        d0 = date.fromisoformat(sd[i - 1])
+        d1 = date.fromisoformat(sd[i])
+        if (d1 - d0).days > min_gap_days:
+            gaps.append(((d0 + timedelta(days=1)).isoformat(), (d1 - timedelta(days=1)).isoformat()))
+    return gaps
+
+
 def fetch_range_for_plant(
     source_id, plant, start_iso, end_iso, query_lat, query_lon,
     delay=0.3, allow_relocate=True, deadline=None,
 ):
     source = DATA_SOURCES[source_id]
     chunk_years = source.get("chunk_years", 2)
-    chunks = build_date_chunks(start_iso, end_iso, source["dataset_start"], max_years=chunk_years)
+    max_chunk_days = source.get("max_chunk_days")
+    chunks = build_date_chunks(
+        start_iso, end_iso, source["dataset_start"],
+        max_years=chunk_years, max_chunk_days=max_chunk_days,
+    )
     today = date.today()
     y1, m1, d1 = map(int, end_iso.split("-"))
     end_is_recent = (today - date(y1, m1, d1)).days <= 30
@@ -581,8 +645,8 @@ def fetch_range_for_plant(
 
         use_last = (i == len(chunks) - 1) and end_is_recent
         try:
-            rows, ep_name, f_lat, f_lon = fetch_chunk(
-                query_lat, query_lon, cs, ce, source=source, use_last_for_end=use_last
+            rows, ep_name, f_lat, f_lon = fetch_chunk_adaptive(
+                query_lat, query_lon, cs, ce, source=source, use_last_for_end=use_last, deadline=deadline
             )
             consecutive_failures = 0
             if i == 0 and len(rows) == 0 and allow_relocate:
@@ -599,6 +663,10 @@ def fetch_range_for_plant(
             used_endpoint = ep_name
             for d, v in rows:
                 fetched[d] = v
+        except TimeoutError:
+            log(f"  [TIME] {plant['name']} ({source_id}): タイムバジェット到達（{i}/{len(chunks)}チャンク完了で途中保存）")
+            hit_deadline = True
+            break
         except RuntimeError as e:
             log(f"  [WARN] {plant['name']} ({source_id}) チャンク {cs}〜{ce} 取得失敗: {str(e).splitlines()[0]}")
             failed_chunks.append((cs, ce))
@@ -658,31 +726,65 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
     query_lon = actual_lon if actual_lon is not None else plant["lon"]
     allow_relocate = actual_lat is None
 
-    log(f"[{source_id}] {plant['name']} ({plant['id']}) {mode}取得: {start_iso} 〜 {end_iso}")
-    new_rows, f_lat, f_lon, ep_name, failed, hit_deadline = fetch_range_for_plant(
-        source_id, plant, start_iso, end_iso, query_lat, query_lon,
-        delay=delay, allow_relocate=allow_relocate, deadline=deadline,
-    )
+    total_new = 0
+    all_failed = []
+    hit_deadline = False
 
-    if not new_rows and not records:
+    # 1. 既存データ内部の欠落穴（60日超の空白）があれば優先的に自動修復する
+    internal_gaps = find_internal_gaps(records) if records else []
+    for gs, ge in internal_gaps:
+        if deadline is not None and time.monotonic() >= deadline:
+            hit_deadline = True
+            break
+        log(f"[{source_id}] {plant['name']} ({plant['id']}) 欠損穴を自動修復: {gs} 〜 {ge}")
+        gap_rows, g_lat, g_lon, g_ep, g_failed, g_hit = fetch_range_for_plant(
+            source_id, plant, gs, ge, query_lat, query_lon,
+            delay=delay, allow_relocate=False, deadline=deadline,
+        )
+        if gap_rows:
+            records.update(gap_rows)
+            total_new += len(gap_rows)
+            if g_lat is not None:
+                actual_lat = g_lat
+            if g_lon is not None:
+                actual_lon = g_lon
+            if g_ep:
+                used_endpoint = g_ep
+        all_failed.extend(g_failed)
+        if g_hit:
+            hit_deadline = True
+            break
+
+    # 2. 通常の差分更新または初回全期間取得
+    if not hit_deadline:
+        log(f"[{source_id}] {plant['name']} ({plant['id']}) {mode}取得: {start_iso} 〜 {end_iso}")
+        new_rows, f_lat, f_lon, ep_name, failed, tail_hit = fetch_range_for_plant(
+            source_id, plant, start_iso, end_iso, query_lat, query_lon,
+            delay=delay, allow_relocate=allow_relocate, deadline=deadline,
+        )
+        if new_rows:
+            records.update(new_rows)
+            total_new += len(new_rows)
+            if f_lat is not None:
+                actual_lat = f_lat
+            if f_lon is not None:
+                actual_lon = f_lon
+            if ep_name:
+                used_endpoint = ep_name
+        all_failed.extend(failed)
+        if tail_hit:
+            hit_deadline = True
+
+    if total_new == 0 and not records:
         log(f"  [WARN] {plant['name']} ({source_id}) は今回データを取得できませんでした。")
         return False, False, hit_deadline
-
-    if new_rows:
-        records.update(new_rows)
-        if f_lat is not None:
-            actual_lat = f_lat
-        if f_lon is not None:
-            actual_lon = f_lon
-        if ep_name:
-            used_endpoint = ep_name
 
     changed = save_split_series(source_id, plant, records, actual_lat, actual_lon, used_endpoint, today=today)
     latest_after = max(records.keys()) if records else "-"
     log(
-        f"  -> 完了: [{source_id}] {plant['name']} 今回+{len(new_rows)}日 / 累計{len(records)}日 (最新: {latest_after})"
+        f"  -> 完了: [{source_id}] {plant['name']} 今回+{total_new}日 / 累計{len(records)}日 (最新: {latest_after})"
         f"{' [更新あり]' if changed else ' [変更なし]'}"
-        f"{f' [一部繰り越し: {len(failed)}件]' if failed else ''}"
+        f"{f' [一部繰り越し: {len(all_failed)}件]' if all_failed else ''}"
     )
     return True, changed, hit_deadline
 
