@@ -41,6 +41,11 @@ RECENT_REFRESH_DAYS = 21  # 直近21日分はNRT→確定版への上書きの�
 ROLLOVER_JAN_DAY = 20     # 1月20日以降になったら前年分を確定済み history.json に統合
 
 _LOG_LOCK = threading.Lock()
+_SOURCE_SEMAPHORES = {
+    "sst": threading.Semaphore(3),           # OISST は3並列まで
+    "analysed_sst": threading.Semaphore(1),  # MUR はNOAA側の503同時接続制限回避のため1並列で確実に取得
+}
+_DEFAULT_SEMAPHORE = threading.Semaphore(2)
 
 DATA_SOURCES = {
     "oisst": {
@@ -49,6 +54,7 @@ DATA_SOURCES = {
         "resolution_deg": 0.25,
         "search_radius_deg": 0.80,
         "chunk_years": 2,
+        "max_concurrent": 3,
         "dataset_start": "1981-09-01",
         "sst_var": "sst",
         "has_zlev": True,
@@ -82,6 +88,7 @@ DATA_SOURCES = {
         "resolution_deg": 0.01,
         "search_radius_deg": 0.06,
         "chunk_years": 1,  # MURは高解像度でERDDAP負荷が高いため1年チャンクに分割
+        "max_concurrent": 2,  # pfeg.noaa.govの同時接続制限(503)を避けるためMURは最大2並列
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
         "has_zlev": False,
@@ -222,7 +229,7 @@ def parse_erddap_csv(text, sst_var="sst", units="celsius"):
     return out, actual_lat, actual_lon
 
 
-def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=2, use_last_for_end=False, timeout=45):
+def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_end=False, timeout=75):
     """ERDDAP から1チャンクを取得する。
     (last) へのフォールバックは use_last_for_end=True の場合のみ使用し、
     過去チャンクの失敗時に45年分一括リクエストになる事故を防ぐ。
@@ -238,12 +245,14 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=2, use_last_for_en
                         url,
                         headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"},
                     )
-                    with urllib.request.urlopen(req, timeout=timeout) as resp:
-                        text = resp.read().decode("utf-8", errors="replace")
-                        data, actual_lat, actual_lon = parse_erddap_csv(
-                            text, sst_var=source["sst_var"], units=source["units"]
-                        )
-                        return data, endpoint["name"], actual_lat, actual_lon
+                    sem = _SOURCE_SEMAPHORES.get(source.get("sst_var"), _DEFAULT_SEMAPHORE)
+                    with sem:
+                        with urllib.request.urlopen(req, timeout=timeout) as resp:
+                            text = resp.read().decode("utf-8", errors="replace")
+                    data, actual_lat, actual_lon = parse_erddap_csv(
+                        text, sst_var=source["sst_var"], units=source["units"]
+                    )
+                    return data, endpoint["name"], actual_lat, actual_lon
                 except urllib.error.HTTPError as e:
                     body = e.read().decode("utf-8", errors="replace")[:300]
                     attempts.append(
@@ -254,7 +263,7 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=2, use_last_for_en
                     if "axis minimum" in body or "axis maximum" in body:
                         break
                     if e.code in (429, 502, 503, 504) and attempt_num < retries:
-                        time.sleep(3 * (attempt_num + 1))
+                        time.sleep(5 * (2 ** attempt_num))
                         continue
                     break
                 except Exception as e:
@@ -262,7 +271,7 @@ def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=2, use_last_for_en
                         f"[{endpoint['name']}{' (last)' if try_last else ''}] {type(e).__name__}: {e}"
                     )
                     if attempt_num < retries:
-                        time.sleep(2 * (attempt_num + 1))
+                        time.sleep(4 * (attempt_num + 1))
                         continue
                     break
     raise RuntimeError("\n".join(attempts))
@@ -594,8 +603,7 @@ def fetch_range_for_plant(
             log(f"  [WARN] {plant['name']} ({source_id}) チャンク {cs}〜{ce} 取得失敗: {str(e).splitlines()[0]}")
             failed_chunks.append((cs, ce))
             consecutive_failures += 1
-            # 連続失敗時は途中抜け（穴あき履歴）を防ぎつつ次回の再実行に委ねるため打ち切る
-            if consecutive_failures >= 2 or len(chunks) > 2:
+            if consecutive_failures >= 2:
                 log(f"  [WARN] {plant['name']} ({source_id}): 連続エラー回避のため残りのチャンクを次回に繰り越します。")
                 break
         if delay > 0 and i < len(chunks) - 1:
