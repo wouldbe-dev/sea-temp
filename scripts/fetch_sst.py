@@ -26,6 +26,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -46,14 +47,23 @@ DATA_SOURCES = {
         "label": "NOAA OISST v2.1（0.25度グリッド, 1981年9月〜）",
         "short_label": "NOAA OISST v2.1",
         "resolution_deg": 0.25,
-        "search_step_deg": 0.25,
-        "search_max_ring": 4,
+        "search_radius_deg": 0.80,
         "chunk_years": 2,
         "dataset_start": "1981-09-01",
         "sst_var": "sst",
         "has_zlev": True,
         "units": "celsius",
         "endpoints": [
+            {
+                "name": "NOAA NCEI ERDDAP（OISST v2.1, 0-360）",
+                "base": "https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_by_time_zlev_lat_lon.csv",
+                "lon_mode": "0-360",
+            },
+            {
+                "name": "Upwell ERDDAP（OISST v2.1, ±180）",
+                "base": "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csv",
+                "lon_mode": "pm180",
+            },
             {
                 "name": "CoastWatch ERDDAP（経度 ±180表記, final）",
                 "base": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csv",
@@ -64,19 +74,13 @@ DATA_SOURCES = {
                 "base": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv",
                 "lon_mode": "0-360",
             },
-            {
-                "name": "CoastWatch ERDDAP（NRT/準リアルタイム版）",
-                "base": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.csv",
-                "lon_mode": "pm180",
-            },
         ],
     },
     "mur": {
         "label": "GHRSST MUR（0.01度=約1kmグリッド, 2002年6月〜）",
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
-        "search_step_deg": 0.01,
-        "search_max_ring": 8,
+        "search_radius_deg": 0.06,
         "chunk_years": 1,  # MURは高解像度でERDDAP負荷が高いため1年チャンクに分割
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
@@ -84,8 +88,18 @@ DATA_SOURCES = {
         "units": "celsius",
         "endpoints": [
             {
+                "name": "Upwell ERDDAP（MUR, ±180）",
+                "base": "https://upwell.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv",
+                "lon_mode": "pm180",
+            },
+            {
                 "name": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
                 "base": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv",
+                "lon_mode": "pm180",
+            },
+            {
+                "name": "PacIOOS ERDDAP（MUR, ±180）",
+                "base": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/jplMURSST41.csv",
                 "lon_mode": "pm180",
             },
         ],
@@ -122,13 +136,28 @@ def build_url(endpoint, source, lat, lon, start_iso, end_iso, use_last_for_end=F
     end_part = "(last)" if use_last_for_end else f"({end_iso}T00:00:00Z)"
     sst_var = source["sst_var"]
     zlev_part = "[(0.0)]" if source.get("has_zlev") else ""
-    return (
-        f"{endpoint['base']}?{sst_var}"
+    query = (
+        f"{sst_var}"
         f"[({start_iso}T00:00:00Z):1:{end_part}]"
         f"{zlev_part}"
         f"[({lat:.4f}):1:({lat:.4f})]"
         f"[({use_lon:.4f}):1:({use_lon:.4f})]"
     )
+    return f"{endpoint['base']}?{urllib.parse.quote(query, safe='(),:')}"
+
+
+def build_bbox_url(endpoint, source, lat, lon, radius_deg, probe_iso):
+    use_lon = to360(lon) if endpoint["lon_mode"] == "0-360" else lon
+    sst_var = source["sst_var"]
+    zlev_part = "[(0.0)]" if source.get("has_zlev") else ""
+    query = (
+        f"{sst_var}"
+        f"[({probe_iso}T00:00:00Z):1:({probe_iso}T00:00:00Z)]"
+        f"{zlev_part}"
+        f"[({lat - radius_deg:.4f}):1:({lat + radius_deg:.4f})]"
+        f"[({use_lon - radius_deg:.4f}):1:({use_lon + radius_deg:.4f})]"
+    )
+    return f"{endpoint['base']}?{urllib.parse.quote(query, safe='(),:')}"
 
 
 def parse_erddap_csv(text, sst_var="sst", units="celsius"):
@@ -173,7 +202,8 @@ def parse_erddap_csv(text, sst_var="sst", units="celsius"):
                 pass
         if actual_lon is None and lon_idx is not None and len(parts) > lon_idx:
             try:
-                actual_lon = float(parts[lon_idx].strip().strip('"'))
+                v_lon = float(parts[lon_idx].strip().strip('"'))
+                actual_lon = v_lon - 360.0 if v_lon > 180.0 else v_lon
             except ValueError:
                 pass
 
@@ -285,43 +315,65 @@ def probe_has_data(lat, lon, source):
 
 
 def find_nearby_ocean_point(lat, lon, source, max_probes=24, deadline=None):
-    """近隣の海上格子点を距離順に探索する。
-    ERDDAP の通信エラー (503等) が連続した場合は陸地と誤認せず即座に中断する。
-    """
-    step = source.get("search_step_deg", source.get("resolution_deg", 0.25))
-    max_ring = source.get("search_max_ring", 4)
-    log(f"  陸地判定: ({lat:.4f}, {lon:.4f}) は欠測のみのため近隣の海上格子点を探索中...")
-    offsets = []
-    for dlat in range(-max_ring, max_ring + 1):
-        for dlon in range(-max_ring, max_ring + 1):
-            if dlat == 0 and dlon == 0:
-                continue
-            offsets.append((dlat, dlon))
-
+    """周囲の2D海陸マスクを1回のERDDAPリクエストで一括取得し、地理的に最も近い海上格子点を返す。"""
+    radius = source.get("search_radius_deg", source.get("resolution_deg", 0.25) * 3)
+    probe_iso = (date.today() - timedelta(days=45)).isoformat()
+    log(f"  陸地判定: ({lat:.4f}, {lon:.4f}) 周辺 ±{radius}度 の海上格子点を2D一括探索中...")
     lon_scale = math.cos(math.radians(lat))
-    offsets.sort(key=lambda o: (o[0] ** 2) + ((o[1] * lon_scale) ** 2))
 
-    consecutive_errors = 0
-    for idx, (dlat, dlon) in enumerate(offsets[:max_probes]):
+    for endpoint in source["endpoints"]:
         if deadline is not None and time.monotonic() >= deadline:
             log("  -> タイムバジェット到達のため近隣探索を中断")
             return None, None
-        try_lat = lat + dlat * step
-        try_lon = lon + dlon * step
-        status, f_lat, f_lon = probe_has_data(try_lat, try_lon, source=source)
-        if status == "ocean":
-            res_lat = f_lat if f_lat is not None else try_lat
-            res_lon = f_lon if f_lon is not None else try_lon
-            log(f"  -> 近隣の海上格子点を発見 ({idx+1}回目): ({res_lat:.4f}, {res_lon:.4f})")
-            return res_lat, res_lon
-        if status == "error":
-            consecutive_errors += 1
-            if consecutive_errors >= 2:
-                log("  -> ERDDAP 応答エラーが連続したため近隣探索を中断します")
-                return None, None
-        else:
-            consecutive_errors = 0
-    log(f"  -> 近隣探索終了（上位{min(len(offsets), max_probes)}候補で海上点未発見）")
+        url = build_bbox_url(endpoint, source, lat, lon, radius, probe_iso)
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"},
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                text = resp.read().decode("utf-8", errors="replace")
+            lines = text.strip().split("\n")
+            if len(lines) < 3:
+                continue
+            header = [h.strip().strip('"') for h in lines[0].split(",")]
+            lat_idx = header.index("latitude")
+            lon_idx = header.index("longitude")
+            sst_idx = header.index(source["sst_var"]) if source["sst_var"] in header else len(header) - 1
+
+            candidates = []
+            for line in lines[2:]:
+                parts = line.split(",")
+                if len(parts) <= max(lat_idx, lon_idx, sst_idx):
+                    continue
+                raw_val = parts[sst_idx].strip().strip('"')
+                if raw_val == "" or raw_val.lower() in ("nan", "inf", "-inf", "infinity", "-infinity"):
+                    continue
+                try:
+                    val = float(raw_val)
+                    if math.isnan(val) or math.isinf(val):
+                        continue
+                    la = float(parts[lat_idx].strip().strip('"'))
+                    lo = float(parts[lon_idx].strip().strip('"'))
+                    if lo > 180.0:
+                        lo -= 360.0
+                except ValueError:
+                    continue
+                dist = math.hypot(la - lat, (lo - lon) * lon_scale)
+                candidates.append((dist, la, lo))
+
+            if candidates:
+                candidates.sort(key=lambda x: x[0])
+                _, best_lat, best_lon = candidates[0]
+                log(f"  -> 最近傍の海上格子点を発見 ({endpoint['name']}): ({best_lat:.4f}, {best_lon:.4f})")
+                return best_lat, best_lon
+            log(f"  -> ±{radius}度 範囲内に海上格子点が見つかりませんでした ({endpoint['name']})")
+            return None, None
+        except Exception as e:
+            log(f"  [WARN] 2D探索失敗 ({endpoint['name']}): {type(e).__name__}: {e}")
+            continue
+
+    log("  -> 全エンドポイントで2D探索に失敗しました")
     return None, None
 
 
@@ -812,6 +864,43 @@ def migrate_legacy_cache(cache_dir, plants):
     build_manifest(plants, force_update_timestamp=True)
 
 
+def probe_and_prioritize_endpoints(target_sources):
+    """開始時に各ミラーへ軽量な2日間テストを行い、疎通できたエンドポイントを優先・絞り込む。"""
+    probe_end = (date.today() - timedelta(days=30)).isoformat()
+    probe_start = (date.today() - timedelta(days=32)).isoformat()
+    sample_coord = {"oisst": (38.375, 141.625), "mur": (38.40, 141.51)}
+
+    for sid in target_sources:
+        source = DATA_SOURCES[sid]
+        lat, lon = sample_coord.get(sid, (38.375, 141.625))
+        working = []
+        for ep in source["endpoints"]:
+            url = build_url(ep, source, lat, lon, probe_start, probe_end, use_last_for_end=False)
+            t0 = time.monotonic()
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"},
+                )
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    txt = resp.read().decode("utf-8", errors="replace")
+                    rows, _, _ = parse_erddap_csv(txt, sst_var=source["sst_var"], units=source["units"])
+                    dt = time.monotonic() - t0
+                    if rows:
+                        log(f"  [PROBE OK] {sid:5s} {ep['name']} ({dt:.1f}s, {len(rows)}件)")
+                        working.append((dt, ep))
+                    else:
+                        log(f"  [PROBE EMPTY] {sid:5s} {ep['name']} ({dt:.1f}s)")
+            except Exception as e:
+                dt = time.monotonic() - t0
+                log(f"  [PROBE NG] {sid:5s} {ep['name']} ({dt:.1f}s): {type(e).__name__}: {e}")
+        if working:
+            working.sort(key=lambda x: x[0])
+            source["endpoints"] = [ep for _, ep in working]
+        else:
+            log(f"  [WARN] {sid}: 全エンドポイントの事前疎通に失敗しました（通常設定で試行します）")
+
+
 def main():
     parser = argparse.ArgumentParser(description="原発近海 海水温モニター 自動データ取得スクリプト")
     parser.add_argument("--source", default="all", choices=["all", "oisst", "mur"], help="取得するデータソース")
@@ -842,6 +931,9 @@ def main():
         target_plants = plants
 
     target_sources = list(DATA_SOURCES.keys()) if args.source == "all" else [args.source]
+
+    log("エンドポイント疎通確認を実行中...")
+    probe_and_prioritize_endpoints(target_sources)
 
     # 高速な差分更新（既存データあり）を先に終わらせ、残りの時間で未取得地点の全期間を補完する
     tasks = []
