@@ -130,6 +130,16 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
             <option value="custom">カスタム</option>
           </select>
         </div>
+        <div class="ctl">
+          <label>平滑化（移動平均）</label>
+          <select id="mainMaWindow">
+            <option value="1" selected>なし（日次生データ）</option>
+            <option value="7">7日移動平均</option>
+            <option value="15">15日移動平均</option>
+            <option value="30">30日移動平均</option>
+            <option value="365">365日移動平均（長期トレンド）</option>
+          </select>
+        </div>
         <div class="spacer"></div>
         <button class="btn primary" id="fetchBtn">海水温を表示</button>
       </div>
@@ -234,13 +244,24 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
         </div>
 
         <div class="analysis-panel" id="panel-dailyOverlay" style="display:none;">
+          <div class="controls-row" style="border-bottom:none;padding-bottom:0;margin-bottom:10px;">
+            <div class="ctl">
+              <label>平滑化（移動平均）</label>
+              <select id="dailyOverlayMaWindow">
+                <option value="1">生データ（1日）</option>
+                <option value="7" selected>7日移動平均</option>
+                <option value="15">15日移動平均</option>
+                <option value="30">30日移動平均</option>
+              </select>
+            </div>
+          </div>
           <div class="chart-wrap" style="height:320px;"><canvas id="dailyOverlayChart" role="img" aria-label="日次水温の年別重ね表示"></canvas></div>
           <div class="dl-row">
             <button class="btn small" id="dlDailyOverlayCsvBtn">CSVダウンロード</button>
             <button class="btn small" id="dlDailyOverlayPngBtn">グラフ画像(PNG)</button>
           </div>
           <div class="note" style="margin-top:8px;padding-top:8px;">
-            横軸を「月日」に揃え、日次データをそのまま年ごとに重ねて表示しています。月別平均タブと同様、直近4年だけを色付きの太線で強調し、それより前の年は薄いグレーで背景として重ねています。点線は全期間・同じ月日における平均です。複数地点を選んでいる場合は最初の1地点のみ表示されます。うるう年の2月29日は表示上、他の年と揃えるため一部の年で若干の水平方向のズレが生じます。
+            横軸を「月日」に揃え、日次データ（または移動平均）を年ごとに重ねて表示しています。移動平均を選ぶと台風や短期の欠測ノイズが抑えられ、月の区切りに縛られずピークの高さや時期のズレを比較できます（年またぎの1月上旬も前年12月のデータを含めて連続計算します）。直近4年だけを色付きの太線で強調し、点線は全期間・同じ月日の平均です。複数地点を選んでいる場合は最初の1地点のみ表示されます。
           </div>
         </div>
 
@@ -265,6 +286,15 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
             <div class="ctl">
               <label>直近何年分を強調表示するか</label>
               <input type="number" id="recentYearsCount" value="3" min="1" max="8" style="background:var(--bg-panel);border:1px solid var(--line-strong);color:var(--ink);border-radius:4px;padding:7px 8px;font-size:12px;font-family:var(--mono);width:70px;">
+            </div>
+            <div class="ctl">
+              <label>平滑化（移動平均）</label>
+              <select id="climateMaWindow">
+                <option value="1">生データ（1日）</option>
+                <option value="7" selected>7日移動平均</option>
+                <option value="15">15日移動平均</option>
+                <option value="30">30日移動平均</option>
+              </select>
             </div>
             <div class="spacer"></div>
             <button class="btn small" id="applyClimateRangeBtn">再計算</button>
@@ -310,8 +340,56 @@ let lastMonthlyTable = null;
 let lastDailyOverlayTable = null;
 let lastClimateRangeTable = null;
 let lastResults = {};
+let lastFullResults = {};
+let lastDateRange = { start: '', end: '' };
 let lastActualCoords = {};
 let currentFetchController = null;
+
+function isoToDayNum(iso){
+  const y = parseInt(iso.substring(0, 4), 10);
+  const m = parseInt(iso.substring(5, 7), 10);
+  const d = parseInt(iso.substring(8, 10), 10);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+
+// カレンダー日数ベースの後方移動平均（[d-(W-1)日, d] の平均を O(N) で算出）
+function computeMovingAverage(series, windowDays){
+  const w = parseInt(windowDays, 10) || 1;
+  if(w <= 1 || !series || series.length === 0) return series || [];
+  const minObs = w >= 365 ? 250 : Math.max(1, Math.ceil(w * 0.5));
+  const days = series.map(p => isoToDayNum(p.date));
+  const out = [];
+  let left = 0;
+  let sum = 0;
+  for(let right = 0; right < series.length; right++){
+    sum += series[right].value;
+    while(days[right] - days[left] >= w){
+      sum -= series[left].value;
+      left++;
+    }
+    const count = right - left + 1;
+    if(count >= minObs){
+      out.push({ date: series[right].date, value: sum / count });
+    }
+  }
+  return out;
+}
+
+// 表示期間の境界や年またぎで欠けないよう、全期間データで移動平均を出してから期間絞り込みを行う
+function getSmoothedRangeSeries(name, windowDays){
+  const w = parseInt(windowDays, 10) || 1;
+  const full = lastFullResults[name] || lastResults[name] || [];
+  if(w <= 1) return lastResults[name] || [];
+  const smoothed = computeMovingAverage(full, w);
+  const { start, end } = lastDateRange;
+  if(!start || !end) return smoothed;
+  return smoothed.filter(d => d.date >= start && d.date <= end);
+}
+
+function maAxisLabel(baseLabel, windowDays){
+  const w = parseInt(windowDays, 10) || 1;
+  return w > 1 ? `${baseLabel}（${w}日移動平均, °C）` : `${baseLabel} (°C)`;
+}
 
 function getCurrentSource(){
   return availableSources.find(s=>s.id===currentSourceId) || {id:'oisst', datasetStart:'1981-09-01', resolutionDeg:0.25, label:'NOAA OISST v2.1'};
@@ -955,7 +1033,9 @@ function renderDailyOverlayChart(resultsByPlant){
   const names = Object.keys(resultsByPlant);
   if(!names.length) return;
   const primaryName = names[0];
-  const {grid, years, byYear} = computeDailyByYear(resultsByPlant[primaryName]);
+  const maWindow = parseInt(document.getElementById('dailyOverlayMaWindow').value, 10) || 1;
+  const targetSeries = getSmoothedRangeSeries(primaryName, maWindow);
+  const {grid, years, byYear} = computeDailyByYear(targetSeries);
 
   const recentYears = years.slice(-RECENT_YEARS_COUNT);
   const pastYears = years.slice(0, Math.max(0, years.length - RECENT_YEARS_COUNT));
@@ -1010,7 +1090,7 @@ function renderDailyOverlayChart(resultsByPlant){
           ticks:{ color:'#8fadc4', font:{size:10}, autoSkip:true, maxTicksLimit:24, maxRotation:0 },
           grid:{ color:'#1e3a52', drawTicks:false }
         },
-        y: { title:{ display:true, text:'水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+        y: { title:{ display:true, text: maAxisLabel('水温', maWindow), color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
       }
     },
     plugins: [{
@@ -1060,7 +1140,9 @@ function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
   const names = Object.keys(resultsByPlant);
   if(!names.length) return;
   const primaryName = names[0];
-  const {grid, years, byYear} = computeDailyByYear(resultsByPlant[primaryName]);
+  const maWindow = parseInt(document.getElementById('climateMaWindow').value, 10) || 1;
+  const targetSeries = getSmoothedRangeSeries(primaryName, maWindow);
+  const {grid, years, byYear} = computeDailyByYear(targetSeries);
   if(years.length === 0) return;
 
   const start1Input = document.getElementById('baselineStartYear1');
@@ -1180,7 +1262,7 @@ function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
       },
       scales: {
         x: { ticks:{ color:'#8fadc4', font:{size:10}, autoSkip:true, maxTicksLimit:24, maxRotation:0 }, grid:{ color:'#1e3a52', drawTicks:false } },
-        y: { title:{ display:true, text:'海水温 (°C)', color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+        y: { title:{ display:true, text: maAxisLabel('海水温', maWindow), color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
       }
     }
   });
@@ -1311,18 +1393,24 @@ function renderChart(resultsByPlant){
   const area = document.getElementById('chartArea');
   area.innerHTML = `<div class="chart-wrap"><canvas id="sstChart" role="img" aria-label="原発近海の海水温の日次推移グラフ">海水温の日次推移データ</canvas></div>`;
 
+  const maWindow = parseInt(document.getElementById('mainMaWindow').value, 10) || 1;
+  const displayByPlant = {};
+  Object.keys(resultsByPlant).forEach(name => {
+    displayByPlant[name] = getSmoothedRangeSeries(name, maWindow);
+  });
+
   const allDatesSet = new Set();
-  Object.values(resultsByPlant).forEach(series => series.forEach(d => allDatesSet.add(d.date)));
+  Object.values(displayByPlant).forEach(series => series.forEach(d => allDatesSet.add(d.date)));
   const allDates = Array.from(allDatesSet).sort();
 
-  const datasets = Object.keys(resultsByPlant).map(name=>{
+  const datasets = Object.keys(displayByPlant).map(name=>{
     const plant = plants.find(p=>p.name===name);
-    const series = resultsByPlant[name];
+    const series = displayByPlant[name];
     const lookup = {};
     series.forEach(d => { lookup[d.date] = d.value; });
     return {label: plant.name, data: allDates.map(date => lookup[date] !== undefined ? lookup[date] : null),
       borderColor: plant.color, backgroundColor: plant.color, borderWidth: 2,
-      pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: false};
+      pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: maWindow > 1};
   });
 
   const n = allDates.length;
@@ -1351,7 +1439,7 @@ function renderChart(resultsByPlant){
           grid:{ color:'#1e3a52', drawTicks:false },
           ticks:{ color:'#8fadc4', font:{size:11}, maxTicksLimit: maxTicks, maxRotation:45, minRotation:0, autoSkip:true }
         },
-        y: { title:{ display:true, text:'海水温 (°C)', color:'#8fadc4', font:{size:11} },
+        y: { title:{ display:true, text: maAxisLabel('海水温', maWindow), color:'#8fadc4', font:{size:11} },
           grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11}, callback:(v)=>v.toFixed(0)+'°' } }
       }
     }
@@ -1381,6 +1469,7 @@ async function doRender(resetBaseline=true){
   document.getElementById('fetchBtn').disabled = true;
 
   const results = {};
+  const fullResults = {};
   const notices = [];
   const errors = [];
   lastActualCoords = {};
@@ -1405,6 +1494,7 @@ async function doRender(resetBaseline=true){
           notices.push(`【${name}】指定期間（${startISO}〜${endISO}）にデータがありません（保存期間: ${meta.startDate}〜${meta.endDate}）。`);
         } else {
           results[name] = filtered;
+          fullResults[name] = fullSeries;
         }
       }
     }catch(e){
@@ -1420,6 +1510,8 @@ async function doRender(resetBaseline=true){
   else if(notices.length) showNotice(notices.join('\n'));
 
   lastResults = results;
+  lastFullResults = fullResults;
+  lastDateRange = { start: startISO, end: endISO };
   if(Object.keys(results).length === 0){
     setStatus('指定条件に一致するデータがありませんでした。', 'err');
     document.getElementById('statRow').style.display = 'none';
@@ -1446,17 +1538,21 @@ async function doRender(resetBaseline=true){
 function downloadCsv(){
   const names = Object.keys(lastResults);
   if(!names.length) return;
+  const maWindow = parseInt(document.getElementById('mainMaWindow').value, 10) || 1;
+  const maTag = maWindow > 1 ? `_ma${maWindow}d` : '';
+  const seriesMap = {};
+  names.forEach(n => { seriesMap[n] = getSmoothedRangeSeries(n, maWindow); });
   const allDates = new Set();
-  names.forEach(n=>lastResults[n].forEach(d=>allDates.add(d.date)));
+  names.forEach(n=>seriesMap[n].forEach(d=>allDates.add(d.date)));
   const sortedDates = Array.from(allDates).sort();
   let csv = 'date,' + names.map(n=>{
     const p = plants.find(pl=>pl.name===n);
     const actual = lastActualCoords[n];
     const coordStr = actual ? `${actual.lat.toFixed(3)}_${actual.lon.toFixed(3)}` : `${p.lat.toFixed(3)}_${p.lon.toFixed(3)}`;
-    return `${n}_sst_C(${coordStr})`;
+    return `${n}_sst${maTag}_C(${coordStr})`;
   }).join(',') + '\n';
   const lookup = {};
-  names.forEach(n=>{ lookup[n] = {}; lastResults[n].forEach(d=>{ lookup[n][d.date] = d.value; }); });
+  names.forEach(n=>{ lookup[n] = {}; seriesMap[n].forEach(d=>{ lookup[n][d.date] = d.value; }); });
   sortedDates.forEach(date=>{
     const row = [date];
     names.forEach(n=>{ const v = lookup[n][date]; row.push(v===undefined ? '' : v.toFixed(3)); });
@@ -1466,7 +1562,7 @@ function downloadCsv(){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `sst_nuclear_plants_${currentSourceId}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`;
+  a.download = `sst_nuclear_plants_${currentSourceId}${maTag}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -1620,10 +1716,27 @@ document.getElementById('dlThresholdPngBtn').addEventListener('click', ()=>downl
 document.getElementById('dlMonthlyCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastMonthlyTable, `sst_monthly_avg_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
 document.getElementById('dlMonthlyPngBtn').addEventListener('click', ()=>downloadChartAsPng(monthlyChartInstance, 'sst_monthly_avg.png'));
 document.getElementById('predictBtn').addEventListener('click', predictThresholdYear);
-document.getElementById('dlDailyOverlayCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastDailyOverlayTable, `sst_daily_overlay_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('mainMaWindow').addEventListener('change', ()=>{
+  if(Object.keys(lastResults).length > 0) renderChart(lastResults);
+});
+document.getElementById('dailyOverlayMaWindow').addEventListener('change', ()=>{
+  if(Object.keys(lastResults).length > 0) renderDailyOverlayChart(lastResults);
+});
+document.getElementById('climateMaWindow').addEventListener('change', ()=>{
+  if(Object.keys(lastResults).length > 0) renderClimateRangeChart(lastResults, false);
+});
+document.getElementById('dlDailyOverlayCsvBtn').addEventListener('click', ()=>{
+  const w = parseInt(document.getElementById('dailyOverlayMaWindow').value, 10) || 1;
+  const tag = w > 1 ? `_ma${w}d` : '';
+  downloadTableAsCsv(lastDailyOverlayTable, `sst_daily_overlay${tag}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`);
+});
 document.getElementById('dlDailyOverlayPngBtn').addEventListener('click', ()=>downloadChartAsPng(dailyOverlayChartInstance, 'sst_daily_overlay.png'));
 document.getElementById('applyClimateRangeBtn').addEventListener('click', ()=>renderClimateRangeChart(lastResults, false));
-document.getElementById('dlClimateRangeCsvBtn').addEventListener('click', ()=>downloadTableAsCsv(lastClimateRangeTable, `sst_climate_range_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`));
+document.getElementById('dlClimateRangeCsvBtn').addEventListener('click', ()=>{
+  const w = parseInt(document.getElementById('climateMaWindow').value, 10) || 1;
+  const tag = w > 1 ? `_ma${w}d` : '';
+  downloadTableAsCsv(lastClimateRangeTable, `sst_climate_range${tag}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`);
+});
 document.getElementById('dlClimateRangePngBtn').addEventListener('click', ()=>downloadChartAsPng(climateRangeChartInstance, 'sst_climate_range.png'));
 document.getElementById('toggleMapBtn').addEventListener('click', ()=>{
   mapVisible = !mapVisible;
