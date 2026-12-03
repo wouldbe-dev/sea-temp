@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T22:58:49Z",
-  "generatedAtJst": "2026-12-03 07:58 JST",
+  "generatedAt": "2026-12-03T22:52:56Z",
+  "generatedAtJst": "2026-12-04 07:52 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -20,7 +20,7 @@
   ],
   "latestBySource": {
     "oisst": "2026-11-14",
-    "mur": "2026-12-01"
+    "mur": "2026-12-02"
   },
   "plants": [
     {
@@ -43,8 +43,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 43.03,
@@ -73,8 +73,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 41.19,
@@ -103,8 +103,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 38.4,
@@ -133,8 +133,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.42,
@@ -163,8 +163,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.32,
@@ -193,8 +193,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 36.46,
@@ -223,8 +223,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.43,
@@ -254,8 +254,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.06,
@@ -284,8 +284,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 34.62,
@@ -314,8 +314,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.74,
@@ -344,8 +344,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.71,
@@ -374,8 +374,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.54,
@@ -404,8 +404,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.52,
@@ -434,8 +434,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.55,
@@ -464,8 +464,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.5,
@@ -494,8 +494,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.52,
@@ -524,8 +524,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 31.83,
@@ -574,8 +574,8 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-01",
-          "count": 8948,
+          "endDate": "2026-12-02",
+          "count": 8949,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 21.95,
