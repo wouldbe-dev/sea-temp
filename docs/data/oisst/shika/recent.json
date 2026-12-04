@@ -5,7 +5,7 @@
   "requestedLon": 136.7228,
   "actualLat": 37.125,
   "actualLon": 136.625,
-  "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）",
+  "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
   "data": [
     ["2026-01-01",15.49],
     ["2026-01-02",15.39],
