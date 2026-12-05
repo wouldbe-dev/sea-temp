@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T22:01:13Z",
-  "generatedAtJst": "2026-12-05 07:01 JST",
+  "generatedAt": "2026-12-05T21:57:07Z",
+  "generatedAtJst": "2026-12-06 06:57 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -20,7 +20,7 @@
   ],
   "latestBySource": {
     "oisst": "2026-11-14",
-    "mur": "2026-12-03"
+    "mur": "2026-12-04"
   },
   "plants": [
     {
@@ -43,13 +43,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 43.03,
           "actualLon": 140.51,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -73,13 +73,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 41.19,
           "actualLon": 141.4,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -103,13 +103,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 38.4,
           "actualLon": 141.51,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -133,13 +133,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.42,
           "actualLon": 141.05,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -163,13 +163,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.32,
           "actualLon": 141.03,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -193,13 +193,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 36.46,
           "actualLon": 140.61,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -223,13 +223,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.43,
           "actualLon": 138.58,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）",
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
           "relocatedNote": "指定地点（37.4292, 138.6017）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（37.4300, 138.5800）のデータを代わりに使用しています。"
         }
       }
@@ -254,13 +254,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.06,
           "actualLon": 136.72,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -284,13 +284,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 34.62,
           "actualLon": 138.14,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -314,13 +314,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.74,
           "actualLon": 136.03,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -344,13 +344,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.71,
           "actualLon": 135.97,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -374,13 +374,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.54,
           "actualLon": 135.67,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -404,13 +404,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.52,
           "actualLon": 135.52,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -434,13 +434,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.55,
           "actualLon": 133.0,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -464,13 +464,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.5,
           "actualLon": 132.31,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -494,13 +494,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.52,
           "actualLon": 129.84,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -524,13 +524,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 31.83,
           "actualLon": 130.18,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     },
@@ -574,13 +574,13 @@
         },
         "mur": {
           "startDate": "2002-06-01",
-          "endDate": "2026-12-03",
-          "count": 8950,
+          "endDate": "2026-12-04",
+          "count": 8951,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 21.95,
           "actualLon": 120.76,
-          "usedEndpoint": "Upwell ERDDAP（MUR, ±180）"
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）"
         }
       }
     }
