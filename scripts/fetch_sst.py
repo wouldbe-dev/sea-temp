@@ -2,17 +2,18 @@
 """
 原発近海 海水温モニター - 自動データ取得・静的JSON生成スクリプト
 
-NOAA ERDDAP (coastwatch.pfeg.noaa.gov) から
-  - NOAA OISST v2.1 (0.25度グリッド, 1981-09-01〜)
+NOAA ERDDAP (coastwatch.pfeg.noaa.gov / upwell.pfeg.noaa.gov / www.ncei.noaa.gov) から
+  - NOAA OISST v2.1 (0.25度グリッド, 1981-09-01〜, 確定版 + 直近NRT準リアルタイム補完)
   - GHRSST MUR (0.01度=約1kmグリッド, 2002-06-01〜)
 の日次海水温データを取得し、GitHub Pages 向けの静的 JSON ファイルを生成します。
 
 特徴:
   - 確定済みの過去データ (history.json) と直近データ (recent.json) に分離
-  - 毎日の自動更新では直近21日分のみ差分取得して recent.json だけを更新
-  - recent.json は 1日1行フォーマットで Git 履歴の肥大化を最小限に抑制
-  - タイムバジェット (--max-minutes) による安全な中断・再開（途中経過を失わない）
-  - 既存の差分更新を優先処理し、残りの時間で未取得地点の全期間を順次補完
+  - history.json / recent.json は実データ・座標が変わらない限り書き換えず Git 肥大化を防止
+  - recent.json は 1日1行フォーマットで日次差分を最小化
+  - MUR は 4 ヶ月チャンク + タイムアウト時の自動2分割再試行 + 内部欠損穴の自動修復
+  - manifest.json に全地点の最新水温・7日変化・平年値・平年差(アノマリー)を事前集計
+  - 最新データが 10 日以上停滞している場合は GitHub Actions の ::warning:: アノテーションを出力
   - Python 3 標準ライブラリのみで動作（追加パッケージ不要）
 """
 
@@ -37,8 +38,8 @@ PLANTS_PATH = os.path.join(ROOT_DIR, "plants.json")
 DATA_DIR = os.path.join(ROOT_DIR, "docs", "data")
 MANIFEST_PATH = os.path.join(DATA_DIR, "manifest.json")
 
-RECENT_REFRESH_DAYS = 21  # 直近21日分はNRT→確定版への上書きのため毎回再取得
 ROLLOVER_JAN_DAY = 20     # 1月20日以降になったら前年分を確定済み history.json に統合
+STALE_ALERT_DAYS = 10     # 最新日がこれ以上古い場合に Actions 警告を出す
 
 _LOG_LOCK = threading.Lock()
 _SOURCE_SEMAPHORES = {
@@ -54,6 +55,7 @@ DATA_SOURCES = {
         "resolution_deg": 0.25,
         "search_radius_deg": 0.80,
         "chunk_years": 2,
+        "refresh_days": 45,  # final確定版が2〜4週間遅れで追いついた際にNRT速報値を確定値で上書き
         "max_concurrent": 3,
         "dataset_start": "1981-09-01",
         "sst_var": "sst",
@@ -81,6 +83,18 @@ DATA_SOURCES = {
                 "lon_mode": "0-360",
             },
         ],
+        "nrt_endpoints": [
+            {
+                "name": "CoastWatch ERDDAP（OISST v2.1 NRT速報版）",
+                "base": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.csv",
+                "lon_mode": "pm180",
+            },
+            {
+                "name": "Upwell ERDDAP（OISST v2.1 NRT速報版）",
+                "base": "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.csv",
+                "lon_mode": "pm180",
+            },
+        ],
     },
     "mur": {
         "label": "GHRSST MUR（0.01度=約1kmグリッド, 2002年6月〜）",
@@ -89,7 +103,8 @@ DATA_SOURCES = {
         "search_radius_deg": 0.06,
         "chunk_years": 1,
         "max_chunk_days": 120,  # MURは4ヶ月単位で取得（2023年以降のタイムアウト防止・高速安定化）
-        "max_concurrent": 2,
+        "refresh_days": 21,
+        "max_concurrent": 1,
         "dataset_start": "2002-06-01",
         "sst_var": "analysed_sst",
         "has_zlev": False,
@@ -230,13 +245,11 @@ def parse_erddap_csv(text, sst_var="sst", units="celsius"):
     return out, actual_lat, actual_lon
 
 
-def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_end=False, timeout=75):
-    """ERDDAP から1チャンクを取得する。
-    (last) へのフォールバックは use_last_for_end=True の場合のみ使用し、
-    過去チャンクの失敗時に45年分一括リクエストになる事故を防ぐ。
-    """
+def fetch_chunk(lat, lon, start_iso, end_iso, source, retries=3, use_last_for_end=False, timeout=75, endpoints=None):
+    """ERDDAP から1チャンクを取得する。"""
+    ep_list = endpoints if endpoints is not None else source["endpoints"]
     attempts = []
-    for endpoint in source["endpoints"]:
+    for endpoint in ep_list:
         try_last_modes = [True] if use_last_for_end else [False]
         for try_last in try_last_modes:
             url = build_url(endpoint, source, lat, lon, start_iso, end_iso, use_last_for_end=try_last)
@@ -318,10 +331,7 @@ def build_date_chunks(start_iso, end_iso, dataset_start, max_years=2, max_chunk_
 
 
 def probe_has_data(lat, lon, source):
-    """5日間の小ウィンドウで海上格子点かどうかを高速判定する。
-    返り値: (status, actual_lat, actual_lon)
-      status: 'ocean' | 'land' | 'error'
-    """
+    """5日間の小ウィンドウで海上格子点かどうかを高速判定する。"""
     end = date.today() - timedelta(days=370)
     start = end - timedelta(days=5)
     try:
@@ -336,7 +346,7 @@ def probe_has_data(lat, lon, source):
         return "error", None, None
 
 
-def find_nearby_ocean_point(lat, lon, source, max_probes=24, deadline=None):
+def find_nearby_ocean_point(lat, lon, source, deadline=None):
     """周囲の2D海陸マスクを1回のERDDAPリクエストで一括取得し、地理的に最も近い海上格子点を返す。"""
     radius = source.get("search_radius_deg", source.get("resolution_deg", 0.25) * 3)
     probe_iso = (date.today() - timedelta(days=45)).isoformat()
@@ -438,6 +448,16 @@ def serialize_line_friendly_payload(payload):
     return "\n".join(lines) + "\n"
 
 
+def payload_content_equal(existing, new_payload):
+    """usedEndpoint 以外の本質データ・座標が完全一致するかを判定（不要な書き換え防止）。"""
+    if not existing or not isinstance(existing, dict):
+        return False
+    for k in ("source", "plantId", "requestedLat", "requestedLon", "actualLat", "actualLon", "data"):
+        if existing.get(k) != new_payload.get(k):
+            return False
+    return True
+
+
 def write_if_changed(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if os.path.exists(path):
@@ -462,7 +482,6 @@ def same_oisst_cell(req_lat, req_lon, new_lat, new_lon, actual_lat, actual_lon):
     if actual_lat is not None and actual_lon is not None:
         if abs(actual_lat - new_snap[0]) < 1e-4 and abs(actual_lon - new_snap[1]) < 1e-4:
             return True
-    # 新旧とも同じ0.25度セル（例: 陸地セルから近隣海上点へ移設済み）なら同一扱い
     if old_snap == new_snap and math.hypot(new_lat - req_lat, new_lon - req_lon) < 0.05:
         return True
     return False
@@ -495,7 +514,7 @@ def load_existing_series(source_id, plant):
         if req_lat is not None and req_lon is not None:
             if abs(req_lat - plant["lat"]) > 0.0005 or abs(req_lon - plant["lon"]) > 0.0005:
                 if source_id == "oisst" and same_oisst_cell(req_lat, req_lon, plant["lat"], plant["lon"], actual_lat, actual_lon):
-                    pass  # 同じ0.25度格子点のため既存45年分データをそのまま再利用
+                    pass
                 else:
                     log(f"  [{source_id}] {plant['name']} 座標変更を検出 ({req_lat},{req_lon}) -> ({plant['lat']},{plant['lon']})。新地点で再取得します。")
                     return {}, None, None, None
@@ -511,7 +530,9 @@ def load_existing_series(source_id, plant):
 
 
 def save_split_series(source_id, plant, records, actual_lat, actual_lon, used_endpoint, today=None):
-    """records (dict[date -> value]) を history.json と recent.json に分割保存する。変更有無を返す。"""
+    """records (dict[date -> value]) を history.json と recent.json に分割保存する。
+    usedEndpoint 名の揺れだけで既存ファイルが書き換わらないよう本質データ一致時はスキップする。
+    """
     cutoff = rollover_cutoff_iso(today)
     sorted_items = sorted(records.items(), key=lambda kv: kv[0])
     hist_data = [[d, v] for d, v in sorted_items if d <= cutoff]
@@ -530,13 +551,19 @@ def save_split_series(source_id, plant, records, actual_lat, actual_lon, used_en
 
     changed = False
     if hist_data:
+        hist_path = os.path.join(pdir, "history.json")
         hist_payload = {**base_meta, "data": hist_data}
-        if write_if_changed(os.path.join(pdir, "history.json"), serialize_compact_payload(hist_payload)):
-            changed = True
+        existing_hist = load_json_if_exists(hist_path)
+        if not payload_content_equal(existing_hist, hist_payload):
+            if write_if_changed(hist_path, serialize_compact_payload(hist_payload)):
+                changed = True
 
+    rec_path = os.path.join(pdir, "recent.json")
     rec_payload = {**base_meta, "data": rec_data}
-    if write_if_changed(os.path.join(pdir, "recent.json"), serialize_line_friendly_payload(rec_payload)):
-        changed = True
+    existing_rec = load_json_if_exists(rec_path)
+    if not payload_content_equal(existing_rec, rec_payload):
+        if write_if_changed(rec_path, serialize_line_friendly_payload(rec_payload)):
+            changed = True
 
     return changed
 
@@ -563,7 +590,6 @@ def fetch_chunk_adaptive(lat, lon, start_iso, end_iso, source, use_last_for_end=
     d0 = date.fromisoformat(start_iso)
     d1 = date.fromisoformat(end_iso)
     span_days = (d1 - d0).days
-    # 大きいチャンクは長々と粘るより早めに半分へ分割した方が高速かつ確実
     retries = 0 if span_days >= 60 else 2
     timeout = 35 if span_days >= 60 else 45
     try:
@@ -616,7 +642,6 @@ def fetch_range_for_plant(
     y1, m1, d1 = map(int, end_iso.split("-"))
     end_is_recent = (today - date(y1, m1, d1)).days <= 30
 
-    # 初回全期間取得で未確認座標の場合、重い2年/1年チャンクを投げる前に5日ウィンドウで陸地チェック
     if allow_relocate and len(chunks) > 1:
         status, f_lat, f_lon = probe_has_data(query_lat, query_lon, source=source)
         if status == "land":
@@ -680,10 +705,36 @@ def fetch_range_for_plant(
     return fetched, actual_lat, actual_lon, used_endpoint, failed_chunks, hit_deadline
 
 
+def fetch_nrt_overlay(source_id, plant, query_lat, query_lon, after_date_iso, today):
+    """確定版 (final) より新しい直近期間のみ NRT 準リアルタイム版で補完する。"""
+    source = DATA_SOURCES[source_id]
+    nrt_eps = source.get("nrt_endpoints")
+    if not nrt_eps:
+        return {}
+    if after_date_iso:
+        after_dt = date.fromisoformat(after_date_iso)
+        if (today - after_dt).days <= 2:
+            return {}
+        nrt_start = max(after_dt + timedelta(days=1), today - timedelta(days=60))
+    else:
+        nrt_start = today - timedelta(days=30)
+
+    try:
+        rows, _, _, _ = fetch_chunk(
+            query_lat, query_lon, nrt_start.isoformat(), today.isoformat(),
+            source=source, retries=2, use_last_for_end=True, timeout=30, endpoints=nrt_eps,
+        )
+        return {d: v for d, v in rows if (not after_date_iso or d > after_date_iso)}
+    except RuntimeError as e:
+        log(f"  [WARN] {plant['name']} ({source_id}) NRT補完スキップ: {str(e).splitlines()[0]}")
+        return {}
+
+
 def plan_plant_task(source_id, plant, force_full=False):
-    """既存データの有無を調べ、差分更新(priority=0) か 初回全期間(priority=1) かを判定する。"""
+    """既存データの有無を調べ、差分更新(priority=0) か 初回全期間(priority=1/2) かを判定する。"""
     source = DATA_SOURCES[source_id]
     today = date.today()
+    refresh_days = source.get("refresh_days", 21)
     if force_full:
         return 1, "全期間再取得", source["dataset_start"], {}, None, None, None
 
@@ -695,15 +746,13 @@ def plan_plant_task(source_id, plant, force_full=False):
         ds_start_year = int(source["dataset_start"][:4])
         earliest_year = int(earliest_date[:4])
         if earliest_year <= ds_start_year + 2:
-            y, m, d = map(int, latest_date.split("-"))
-            latest_dt = date(y, m, d)
+            latest_dt = date.fromisoformat(latest_date)
             inc_start_dt = min(
-                latest_dt - timedelta(days=RECENT_REFRESH_DAYS),
-                today - timedelta(days=RECENT_REFRESH_DAYS),
+                latest_dt - timedelta(days=refresh_days),
+                today - timedelta(days=refresh_days),
             )
-            ds_y, ds_m, ds_d = map(int, source["dataset_start"].split("-"))
-            inc_start_dt = max(inc_start_dt, date(ds_y, ds_m, ds_d))
-            # ギャップが2年未満なら高速差分更新(priority=0)、大きければ補完(priority=1)
+            ds_start_dt = date.fromisoformat(source["dataset_start"])
+            inc_start_dt = max(inc_start_dt, ds_start_dt)
             gap_days = (today - inc_start_dt).days
             prio = 0 if gap_days <= 600 else 1
             return prio, "差分", inc_start_dt.isoformat(), records, actual_lat, actual_lon, used_endpoint
@@ -755,7 +804,8 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
             hit_deadline = True
             break
 
-    # 2. 通常の差分更新または初回全期間取得
+    # 2. 通常の差分更新または初回全期間取得（確定版）
+    latest_final_iso = None
     if not hit_deadline:
         log(f"[{source_id}] {plant['name']} ({plant['id']}) {mode}取得: {start_iso} 〜 {end_iso}")
         new_rows, f_lat, f_lon, ep_name, failed, tail_hit = fetch_range_for_plant(
@@ -765,6 +815,7 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         if new_rows:
             records.update(new_rows)
             total_new += len(new_rows)
+            latest_final_iso = max(new_rows.keys())
             if f_lat is not None:
                 actual_lat = f_lat
             if f_lon is not None:
@@ -774,6 +825,16 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         all_failed.extend(failed)
         if tail_hit:
             hit_deadline = True
+
+    # 3. OISST等、確定版に遅延があるデータソースは直近のみ NRT 速報版で補完（確定値は上書きしない）
+    if not hit_deadline and records and DATA_SOURCES[source_id].get("nrt_endpoints"):
+        nrt_lat = actual_lat if actual_lat is not None else query_lat
+        nrt_lon = actual_lon if actual_lon is not None else query_lon
+        anchor_final = latest_final_iso or max(records.keys())
+        nrt_rows = fetch_nrt_overlay(source_id, plant, nrt_lat, nrt_lon, anchor_final, today)
+        if nrt_rows:
+            records.update(nrt_rows)
+            total_new += len(nrt_rows)
 
     if total_new == 0 and not records:
         log(f"  [WARN] {plant['name']} ({source_id}) は今回データを取得できませんでした。")
@@ -787,6 +848,58 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         f"{f' [一部繰り越し: {len(all_failed)}件]' if all_failed else ''}"
     )
     return True, changed, hit_deadline
+
+
+def compute_summary_stats(records):
+    """全地点サマリー一覧・平年差表示用の統計値を事前計算する。
+    平年値は「最新年より前の全年・同じ月日の前後3日（7日間窓）」の平均で算出する。
+    """
+    if not records:
+        return {}
+    sorted_dates = sorted(records.keys())
+    latest_iso = sorted_dates[-1]
+    latest_val = records[latest_iso]
+    latest_dt = date.fromisoformat(latest_iso)
+
+    # 7日変化（5〜9日前のうち7日前に最も近い観測日と比較）
+    delta7 = None
+    best_diff = 999
+    target_dt = latest_dt - timedelta(days=7)
+    for d_iso in reversed(sorted_dates[:-1]):
+        d_dt = date.fromisoformat(d_iso)
+        lag = (latest_dt - d_dt).days
+        if lag > 9:
+            break
+        if 5 <= lag <= 9 and abs((d_dt - target_dt).days) < best_diff:
+            best_diff = abs((d_dt - target_dt).days)
+            delta7 = round(latest_val - records[d_iso], 2)
+
+    # 平年値（最新年を除く過去全年の同じ通日 ±3日平均）
+    latest_doy = latest_dt.timetuple().tm_yday
+    clim_vals = []
+    clim_years = set()
+    for d_iso, val in records.items():
+        y = int(d_iso[:4])
+        if y >= latest_dt.year:
+            continue
+        doy = date.fromisoformat(d_iso).timetuple().tm_yday
+        diff = abs(doy - latest_doy)
+        diff = min(diff, 366 - diff)
+        if diff <= 3:
+            clim_vals.append(val)
+            clim_years.add(y)
+
+    summary = {
+        "latestDate": latest_iso,
+        "latestValue": round(latest_val, 2),
+        "delta7": delta7,
+    }
+    if clim_vals:
+        clim_avg = sum(clim_vals) / len(clim_vals)
+        summary["climatology"] = round(clim_avg, 2)
+        summary["anomaly"] = round(latest_val - clim_avg, 2)
+        summary["climPeriod"] = f"{min(clim_years)}-{max(clim_years)}"
+    return summary
 
 
 def build_manifest(plants, force_update_timestamp=False):
@@ -821,7 +934,7 @@ def build_manifest(plants, force_update_timestamp=False):
             hist = load_json_if_exists(os.path.join(pdir, "history.json"))
             rec = load_json_if_exists(os.path.join(pdir, "recent.json"))
 
-            dates = []
+            records = {}
             actual_lat = None
             actual_lon = None
             used_endpoint = None
@@ -838,17 +951,18 @@ def build_manifest(plants, force_update_timestamp=False):
                 if part.get("usedEndpoint"):
                     used_endpoint = part["usedEndpoint"]
                 for row in part.get("data", []):
-                    dates.append(row[0])
+                    records[row[0]] = row[1]
 
-            if not dates:
+            if not records:
                 continue
 
-            dates.sort()
+            dates = sorted(records.keys())
             start_d, end_d = dates[0], dates[-1]
             if sid not in latest_by_source or end_d > latest_by_source[sid]:
                 latest_by_source[sid] = end_d
 
             relocated_note = compute_relocated_note(cfg, plant["lat"], plant["lon"], actual_lat, actual_lon)
+            summary = compute_summary_stats(records)
             src_info = {
                 "startDate": start_d,
                 "endDate": end_d,
@@ -858,6 +972,7 @@ def build_manifest(plants, force_update_timestamp=False):
                 "actualLat": actual_lat,
                 "actualLon": actual_lon,
                 "usedEndpoint": used_endpoint,
+                **summary,
             }
             if relocated_note:
                 src_info["relocatedNote"] = relocated_note
@@ -896,82 +1011,32 @@ def build_manifest(plants, force_update_timestamp=False):
     content = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     changed = write_if_changed(MANIFEST_PATH, content)
     log(f"manifest.json を生成しました ({'更新あり' if changed else '変更なし'})")
-    return changed
+    return manifest, changed
 
 
-def migrate_legacy_cache(cache_dir, plants):
-    """旧ローカル版 server.py の sst_cache/*.json を docs/data/ に一括移行する。"""
-    if not os.path.isdir(cache_dir):
-        log(f"[ERROR] キャッシュフォルダが見つかりません: {cache_dir}")
-        return
-
-    groups = {}
-    for fname in sorted(os.listdir(cache_dir)):
-        if not fname.endswith(".json"):
-            continue
-        parts = fname[:-5].split("_")
-        if len(parts) < 5:
-            continue
-        src = parts[0]
-        if src not in DATA_SOURCES:
-            continue
-        try:
-            clat = float(parts[1].replace("p", "."))
-            clon = float(parts[2].replace("p", "."))
-        except ValueError:
-            continue
-        groups.setdefault((src, clat, clon), []).append(os.path.join(cache_dir, fname))
-
-    max_dist = {"oisst": 0.30, "mur": 0.12}
+def check_data_health_warnings(manifest):
+    """データの停滞や欠損地点を検知し、GitHub Actions の ::warning:: アノテーションを出す。"""
+    today = date.today()
+    latest_by_source = manifest.get("latestBySource", {})
     for sid in DATA_SOURCES:
-        candidates = []
-        for (src, clat, clon), fpaths in groups.items():
-            if src != sid:
-                continue
-            for plant in plants:
-                lon_scale = math.cos(math.radians(plant["lat"]))
-                dist = math.hypot(clat - plant["lat"], (clon - plant["lon"]) * lon_scale)
-                if dist <= max_dist[sid]:
-                    candidates.append((dist, (clat, clon), plant, fpaths))
-
-        candidates.sort(key=lambda x: x[0])
-        used_coords = set()
-        used_plants = set()
-
-        for dist, coord, plant, fpaths in candidates:
-            if coord in used_coords or plant["id"] in used_plants:
-                continue
-            used_coords.add(coord)
-            used_plants.add(plant["id"])
-
-            records = {}
-            actual_lat = None
-            actual_lon = None
-            used_endpoint = None
-            for fp in fpaths:
-                payload = load_json_if_exists(fp)
-                if not payload:
-                    continue
-                if payload.get("actualLat") is not None:
-                    actual_lat = payload["actualLat"]
-                if payload.get("actualLon") is not None:
-                    actual_lon = payload["actualLon"]
-                if payload.get("usedEndpoint"):
-                    used_endpoint = payload["usedEndpoint"]
-                for row in payload.get("data", []):
-                    if isinstance(row, dict) and "date" in row and "value" in row:
-                        records[row["date"]] = round(float(row["value"]), 3)
-
-            if not records:
-                continue
-            save_split_series(sid, plant, records, actual_lat, actual_lon, used_endpoint)
-            dates = sorted(records.keys())
-            log(
-                f"  [移行] {sid:5s} {plant['name']:10s} <- ({coord[0]:.4f},{coord[1]:.4f}) "
-                f"dist={dist:.4f} 件数={len(records)} ({dates[0]} 〜 {dates[-1]})"
+        latest_iso = latest_by_source.get(sid)
+        if not latest_iso:
+            print(f"::warning title=Missing SST Data ({sid})::{sid} のデータが1件も存在しません。", flush=True)
+            continue
+        lag = (today - date.fromisoformat(latest_iso)).days
+        if lag > STALE_ALERT_DAYS:
+            print(
+                f"::warning title=Stale SST Data ({sid})::{sid} の最新データが {latest_iso}（{lag}日前）で停滞しています。",
+                flush=True,
             )
 
-    build_manifest(plants, force_update_timestamp=True)
+    for p in manifest.get("plants", []):
+        for sid in DATA_SOURCES:
+            if sid not in p.get("sources", {}):
+                print(
+                    f"::warning title=Missing Plant Data ({sid}/{p['id']})::{p['name']} ({sid}) のデータが未取得です。",
+                    flush=True,
+                )
 
 
 def probe_and_prioritize_endpoints(target_sources):
@@ -1010,6 +1075,31 @@ def probe_and_prioritize_endpoints(target_sources):
         else:
             log(f"  [WARN] {sid}: 全エンドポイントの事前疎通に失敗しました（通常設定で試行します）")
 
+        if source.get("nrt_endpoints"):
+            nrt_start = (date.today() - timedelta(days=7)).isoformat()
+            nrt_working = []
+            for ep in source["nrt_endpoints"]:
+                url = build_url(ep, source, lat, lon, nrt_start, date.today().isoformat(), use_last_for_end=True)
+                t0 = time.monotonic()
+                try:
+                    req = urllib.request.Request(
+                        url,
+                        headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"},
+                    )
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        txt = resp.read().decode("utf-8", errors="replace")
+                        rows, _, _ = parse_erddap_csv(txt, sst_var=source["sst_var"], units=source["units"])
+                        dt = time.monotonic() - t0
+                        if rows:
+                            log(f"  [PROBE OK] {sid:5s} {ep['name']} ({dt:.1f}s, 最新={rows[-1][0]})")
+                            nrt_working.append((dt, ep))
+                except Exception as e:
+                    dt = time.monotonic() - t0
+                    log(f"  [PROBE NG] {sid:5s} {ep['name']} ({dt:.1f}s): {type(e).__name__}: {e}")
+            if nrt_working:
+                nrt_working.sort(key=lambda x: x[0])
+                source["nrt_endpoints"] = [ep for _, ep in nrt_working]
+
 
 def main():
     parser = argparse.ArgumentParser(description="原発近海 海水温モニター 自動データ取得スクリプト")
@@ -1019,19 +1109,14 @@ def main():
     parser.add_argument("--delay", type=float, default=0.3, help="リクエスト間の待機秒数")
     parser.add_argument("--workers", type=int, default=3, help="同時取得ワーカー数（デフォルト: 3）")
     parser.add_argument("--max-minutes", type=float, default=25.0, help="タイムバジェット（分）。到達時は安全に途中保存して終了（0で無制限）")
-    parser.add_argument("--migrate-cache", default="", help="旧 sst_cache フォルダから docs/data へ移行する")
     parser.add_argument("--manifest-only", action="store_true", help="manifest.json のみ再生成する")
     args = parser.parse_args()
 
     plants = load_plants()
 
-    if args.migrate_cache:
-        log(f"旧キャッシュ {args.migrate_cache} からの移行を開始します...")
-        migrate_legacy_cache(args.migrate_cache, plants)
-        return
-
     if args.manifest_only:
-        build_manifest(plants)
+        manifest, _ = build_manifest(plants)
+        check_data_health_warnings(manifest)
         return
 
     if args.plant:
@@ -1045,7 +1130,6 @@ def main():
     log("エンドポイント疎通確認を実行中...")
     probe_and_prioritize_endpoints(target_sources)
 
-    # 高速な差分更新（既存データあり）を先に終わらせ、残りの時間で未取得地点の全期間を補完する
     tasks = []
     for sid in target_sources:
         for plant in target_plants:
@@ -1062,7 +1146,6 @@ def main():
     any_changed = False
     stopped_by_deadline = False
 
-    # 優先度グループごとに実行（差分更新を確実に完了させてから初回全期間へ進む）
     for prio in sorted({t[0] for t in tasks}):
         group = [(sid, plant) for p, sid, plant in tasks if p == prio]
         if deadline is not None and time.monotonic() >= deadline:
@@ -1085,7 +1168,8 @@ def main():
                 if hit_dl:
                     stopped_by_deadline = True
 
-    build_manifest(plants, force_update_timestamp=any_changed)
+    manifest, _ = build_manifest(plants, force_update_timestamp=any_changed)
+    check_data_health_warnings(manifest)
     log(
         f"全処理完了: 成功={ok_count}, 失敗={fail_count}"
         f"{' (タイムバジェット到達のため残りは次回に繰り越し)' if stopped_by_deadline else ''}"

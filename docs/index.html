@@ -85,6 +85,23 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
 .err-box strong{color:#f5c5c2;}
 .warn-box{background:rgba(232,163,61,0.1);border:1px solid rgba(232,163,61,0.32);border-radius:var(--r);padding:10px 14px;font-size:12px;color:#f2cb8a;line-height:1.6;margin-bottom:12px;}
 .warn-box strong{color:#f8dfa8;}
+.summary-section{margin-bottom:16px;background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+.summary-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--bg-panel2);}
+.summary-table-wrap{max-height:240px;overflow-y:auto;}
+.summary-table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono);}
+.summary-table th{position:sticky;top:0;background:var(--bg-panel2);color:var(--ink-faint);font-weight:500;text-align:right;padding:7px 10px;border-bottom:1px solid var(--line-strong);cursor:pointer;user-select:none;white-space:nowrap;font-family:var(--sans);font-size:11px;}
+.summary-table th:first-child{text-align:left;}
+.summary-table th:hover{color:var(--ink);}
+.summary-table td{padding:6px 10px;border-bottom:1px solid rgba(30,58,82,0.5);text-align:right;white-space:nowrap;}
+.summary-table td:first-child{text-align:left;font-family:var(--sans);}
+.summary-table tbody tr{cursor:pointer;}
+.summary-table tbody tr:hover{background:var(--bg-panel2);}
+.summary-table tbody tr.is-selected{background:var(--bg-card);}
+.anom-hot{color:var(--danger);font-weight:500;}
+.anom-cool{color:var(--accent);font-weight:500;}
+.anom-flat{color:var(--ink-dim);}
+.chk-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-dim);cursor:pointer;user-select:none;}
+.chk-label input{accent-color:var(--accent);}
 </style>
 </head>
 <body>
@@ -141,10 +158,32 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
           </select>
         </div>
         <div class="spacer"></div>
+        <button class="btn" id="copyUrlBtn" title="現在の表示条件のURLをコピーします">URLコピー</button>
         <button class="btn primary" id="fetchBtn">海水温を表示</button>
       </div>
       <div class="status-bar"><span class="dot" id="statusDot"></span><span id="statusText">データを読み込んでいます...</span></div>
       <div id="errBoxWrap"></div>
+      <div id="summarySection" class="summary-section" style="display:none;">
+        <div class="summary-hdr">
+          <div class="section-label" style="margin:0;">全観測点サマリー一覧（クリックで表示・見出しクリックで並び替え）</div>
+          <button class="btn small" id="toggleSummaryBtn">一覧を閉じる</button>
+        </div>
+        <div id="summaryTableWrap" class="summary-table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th data-sort="name">観測点</th>
+                <th data-sort="latestDate">最新日</th>
+                <th data-sort="latestValue">最新水温</th>
+                <th data-sort="delta7">7日変化</th>
+                <th data-sort="climatology">平年値</th>
+                <th data-sort="anomaly">平年差 ▼</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
       <div class="stat-row" id="statRow" style="display:none;"></div>
       <div id="mapSection" style="display:none;margin-bottom:16px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -180,11 +219,18 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
         </div>
 
         <div class="analysis-panel" id="panel-yearlyMax">
+          <div class="controls-row" style="border-bottom:none;padding-bottom:0;margin-bottom:10px;">
+            <label class="chk-label">
+              <input type="checkbox" id="excludeIncompleteYears" checked>
+              不完全な年（夏期未通過・データ不足）を除外してトレンドを算出
+            </label>
+          </div>
           <div class="chart-wrap" style="height:320px;"><canvas id="yearlyMaxChart" role="img" aria-label="年別最高水温の推移とトレンド線"></canvas></div>
           <div class="dl-row">
             <button class="btn small" id="dlYearlyMaxCsvBtn">CSVダウンロード</button>
             <button class="btn small" id="dlYearlyMaxPngBtn">グラフ画像(PNG)</button>
           </div>
+          <div class="note" id="yearlyMaxNote" style="margin-top:8px;padding-top:8px;"></div>
         </div>
 
         <div class="analysis-panel" id="panel-threshold" style="display:none;">
@@ -296,6 +342,13 @@ body{margin:0;background:var(--bg-deep);color:var(--ink);font-family:var(--sans)
                 <option value="30">30日移動平均</option>
               </select>
             </div>
+            <div class="ctl">
+              <label>表示モード</label>
+              <select id="climateDisplayMode">
+                <option value="temp" selected>実測水温 (°C)</option>
+                <option value="anomaly">平年差（実測 − 平年値1）</option>
+              </select>
+            </div>
             <div class="spacer"></div>
             <button class="btn small" id="applyClimateRangeBtn">再計算</button>
           </div>
@@ -334,6 +387,10 @@ let dailyOverlayChartInstance = null;
 let climateRangeChartInstance = null;
 let pointsMapInstance = null;
 let mapVisible = true;
+let summaryVisible = true;
+let summarySortKey = 'anomaly';
+let summarySortAsc = false;
+let activeAnalysisTab = 'yearlyMax';
 let lastYearlyMaxTable = null;
 let lastThresholdTable = null;
 let lastMonthlyTable = null;
@@ -538,6 +595,81 @@ function computeStats(series){
   return {latest, mean, max, min, delta7, n: series.length};
 }
 
+function formatSigned(val, suffix='°C'){
+  if(val === null || val === undefined || isNaN(val)) return '—';
+  return (val >= 0 ? '+' : '') + val.toFixed(2) + suffix;
+}
+
+function anomalyClass(val){
+  if(val === null || val === undefined || isNaN(val)) return 'anom-flat';
+  if(val >= 0.5) return 'anom-hot';
+  if(val <= -0.5) return 'anom-cool';
+  return 'anom-flat';
+}
+
+function renderSummaryTable(){
+  const sec = document.getElementById('summarySection');
+  const wrap = document.getElementById('summaryTableWrap');
+  const tbody = document.getElementById('summaryTableBody');
+  const btn = document.getElementById('toggleSummaryBtn');
+  if(!plants.length){ sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  wrap.style.display = summaryVisible ? 'block' : 'none';
+  btn.textContent = summaryVisible ? '一覧を閉じる' : '一覧を開く';
+  if(!summaryVisible) return;
+
+  // 見出しのソート記号を更新
+  const labels = { name:'観測点', latestDate:'最新日', latestValue:'最新水温', delta7:'7日変化', climatology:'平年値', anomaly:'平年差' };
+  document.querySelectorAll('#summarySection th[data-sort]').forEach(th => {
+    const k = th.dataset.sort;
+    th.textContent = labels[k] + (k === summarySortKey ? (summarySortAsc ? ' ▲' : ' ▼') : '');
+  });
+
+  const rows = plants.map(p => {
+    const m = p.sources ? p.sources[currentSourceId] : null;
+    return {
+      plant: p,
+      name: p.name,
+      latestDate: m && m.latestDate ? m.latestDate : '',
+      latestValue: m && m.latestValue != null ? m.latestValue : null,
+      delta7: m && m.delta7 != null ? m.delta7 : null,
+      climatology: m && m.climatology != null ? m.climatology : null,
+      anomaly: m && m.anomaly != null ? m.anomaly : null,
+      hasData: Boolean(m && m.count > 0),
+    };
+  });
+
+  rows.sort((a, b) => {
+    const va = a[summarySortKey], vb = b[summarySortKey];
+    if(va === null || va === '') return 1;
+    if(vb === null || vb === '') return -1;
+    if(typeof va === 'string') return summarySortAsc ? va.localeCompare(vb, 'ja') : vb.localeCompare(va, 'ja');
+    return summarySortAsc ? (va - vb) : (vb - va);
+  });
+
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    if(selected.has(r.name)) tr.className = 'is-selected';
+    const d7Cls = anomalyClass(r.delta7);
+    const anCls = anomalyClass(r.anomaly);
+    tr.innerHTML = `
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${r.plant.color};margin-right:6px;"></span>${r.name}${r.hasData ? '' : ' <span style="color:var(--warn);font-size:10px;">未取得</span>'}</td>
+      <td style="color:var(--ink-dim);">${r.latestDate || '—'}</td>
+      <td>${r.latestValue != null ? r.latestValue.toFixed(2) + '°C' : '—'}</td>
+      <td class="${d7Cls}">${formatSigned(r.delta7, '°')}</td>
+      <td style="color:var(--ink-dim);">${r.climatology != null ? r.climatology.toFixed(2) + '°C' : '—'}</td>
+      <td class="${anCls}">${formatSigned(r.anomaly, '°C')}</td>`;
+    tr.addEventListener('click', ()=>{
+      selected = new Set([r.name]);
+      renderPlantList();
+      renderSummaryTable();
+      doRender(true);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
 function renderStats(resultsByPlant){
   const row = document.getElementById('statRow');
   row.innerHTML = ''; row.style.display = 'grid';
@@ -549,6 +681,12 @@ function renderStats(resultsByPlant){
     if(!s || !plant) return;
     const deltaTxt = s.delta7===null ? '&mdash;' : (s.delta7>=0?'+':'') + s.delta7.toFixed(2) + '&deg;';
     const deltaColor = s.delta7===null ? 'var(--ink-dim)' : (s.delta7>0 ? 'var(--danger)' : (s.delta7<0 ? 'var(--accent)' : 'var(--ink-dim)'));
+    const srcMeta = plant.sources ? plant.sources[currentSourceId] : null;
+    let anomHtml = '';
+    if(srcMeta && srcMeta.anomaly != null && srcMeta.climatology != null){
+      const anomColor = srcMeta.anomaly >= 0.5 ? 'var(--danger)' : (srcMeta.anomaly <= -0.5 ? 'var(--accent)' : 'var(--ink-dim)');
+      anomHtml = `<div style="font-size:11px;color:${anomColor};margin-top:2px;font-family:var(--mono);">平年差 ${formatSigned(srcMeta.anomaly, '&deg;C')} <span style="color:var(--ink-faint);">(平年 ${srcMeta.climatology.toFixed(2)}&deg;C)</span></div>`;
+    }
     const actual = lastActualCoords[name];
     const coordLine = actual
       ? `指定 ${plant.lat.toFixed(3)}, ${plant.lon.toFixed(3)} → 実際の格子点 ${actual.lat.toFixed(3)}, ${actual.lon.toFixed(3)}`
@@ -558,6 +696,7 @@ function renderStats(resultsByPlant){
     card.innerHTML = `<div class="lbl">${plant.name} &middot; 最新(${s.latest.date})</div>
       <div class="val">${s.latest.value.toFixed(2)}<span class="unit">&deg;C</span></div>
       <div style="font-size:11px;color:${deltaColor};margin-top:4px;font-family:var(--mono);">7日変化 ${deltaTxt}</div>
+      ${anomHtml}
       <div style="font-size:10px;color:var(--ink-faint);margin-top:6px;font-family:var(--mono);">${coordLine}</div>`;
     row.appendChild(card);
   });
@@ -643,14 +782,30 @@ function renderLegend(resultsByPlant){
 
 // ---------- 分析グラフ ----------
 
-function computeYearlyMax(series){
-  const byYear = {};
+function computeYearlyMax(series, excludeIncomplete=true){
+  const info = {};
   series.forEach(d=>{
     const y = d.date.substring(0,4);
-    if(!(y in byYear) || d.value > byYear[y]) byYear[y] = d.value;
+    const m = d.date.substring(5,7);
+    if(!info[y]) info[y] = { max: d.value, count: 0, hasAug: false, hasSep: false };
+    if(d.value > info[y].max) info[y].max = d.value;
+    info[y].count++;
+    if(m === '08') info[y].hasAug = true;
+    if(m === '09') info[y].hasSep = true;
   });
-  const years = Object.keys(byYear).sort();
-  return {years, values: years.map(y=>byYear[y])};
+  const allYears = Object.keys(info).sort();
+  const excludedYears = [];
+  const keptYears = allYears.filter(y=>{
+    const st = info[y];
+    // 日本近海の年最高水温は通常8〜9月に出現するため、8月または9月の観測を含み150日以上ある年を完全年とみなす
+    const isComplete = (st.count >= 150) && (st.hasAug || st.hasSep);
+    if(excludeIncomplete && !isComplete && allYears.length > 2){
+      excludedYears.push(y);
+      return false;
+    }
+    return true;
+  });
+  return { years: keptYears, values: keptYears.map(y=>info[y].max), excludedYears };
 }
 
 function linearRegression(xs, ys){
@@ -705,18 +860,30 @@ function renderYearlyMaxChart(resultsByPlant){
   const ctx = document.getElementById('yearlyMaxChart');
   if(yearlyMaxChartInstance) yearlyMaxChartInstance.destroy();
 
+  const excludeIncomplete = document.getElementById('excludeIncompleteYears').checked;
   const names = Object.keys(resultsByPlant);
   const datasets = [];
   let allYears = new Set();
+  const excludedAll = new Set();
 
   names.forEach(name=>{
     const plant = plants.find(p=>p.name===name);
-    const {years, values} = computeYearlyMax(resultsByPlant[name]);
+    const {years, values, excludedYears} = computeYearlyMax(resultsByPlant[name], excludeIncomplete);
     years.forEach(y=>allYears.add(y));
+    excludedYears.forEach(y=>excludedAll.add(y));
     datasets.push({label: name, data: years.map((y,i)=>({x:y, y:values[i]})), _years: years, _values: values, borderColor: plant.color, backgroundColor: plant.color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.15});
   });
 
   const sortedYears = Array.from(allYears).sort();
+  const noteEl = document.getElementById('yearlyMaxNote');
+  if(excludedAll.size > 0){
+    const exList = Array.from(excludedAll).sort().map(y=>`${y}年`).join('・');
+    noteEl.textContent = `夏期（8〜9月）未通過または観測日数不足の不完全な年（${exList}）を除外して表示・回帰計算しています。チェックを外すと全観測年を表示します。`;
+    noteEl.style.display = 'block';
+  } else {
+    noteEl.textContent = '夏期（8〜9月）を含まない年や観測日数が150日未満の年は、年最高水温が実際より低く出てトレンド線を歪めるため自動で除外できます。';
+    noteEl.style.display = 'block';
+  }
 
   const trendDatasets = [];
   if(datasets.length > 0){
@@ -1180,13 +1347,25 @@ function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
     yearsUsed2 = result2.yearsUsed;
   }
 
+  const displayMode = document.getElementById('climateDisplayMode').value;
+  const isAnomaly = displayMode === 'anomaly';
+  const toPlot = (arr) => {
+    if(!arr) return null;
+    if(!isAnomaly) return arr;
+    return arr.map((v, idx) => (v !== null && baseline1Avg[idx] !== null) ? (v - baseline1Avg[idx]) : null);
+  };
+  const plotMins = toPlot(mins);
+  const plotMaxs = toPlot(maxs);
+  const plotBaseline1 = isAnomaly ? baseline1Avg.map(v => v !== null ? 0 : null) : baseline1Avg;
+  const plotBaseline2 = toPlot(baseline2Avg);
+
   const datasets = [];
 
   const recentYearsNewestFirst = [...recentYears].reverse();
   recentYearsNewestFirst.forEach((y, i)=>{
     const indexFromNewest = i;
     const isCurrent = indexFromNewest === 0;
-    const yearData = byYear[y];
+    const yearData = toPlot(byYear[y]);
 
     let pointRadius = 0;
     if(isCurrent){
@@ -1210,28 +1389,33 @@ function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
   });
 
   datasets.push({
-    label: `平年値1（${baseline1Start}〜${baseline1End}年）`, data: baseline1Avg,
+    label: isAnomaly ? `基準線 0°C（平年値1: ${baseline1Start}〜${baseline1End}年）` : `平年値1（${baseline1Start}〜${baseline1End}年）`,
+    data: plotBaseline1,
     borderColor: '#e8f2fa', backgroundColor: '#e8f2fa',
     borderWidth: 2, borderDash: [6,3], pointRadius: 0, fill: false, order: 2, spanGaps: true
   });
 
   if(hasBaseline2){
     datasets.push({
-      label: `平年値2（${baseline2Start}〜${baseline2End}年）`, data: baseline2Avg,
+      label: isAnomaly ? `平年値2 − 平年値1（${baseline2Start}〜${baseline2End}年）` : `平年値2（${baseline2Start}〜${baseline2End}年）`,
+      data: plotBaseline2,
       borderColor: '#4fc3f7', backgroundColor: '#4fc3f7',
       borderWidth: 2, borderDash: [2,3], pointRadius: 0, fill: false, order: 3, spanGaps: true
     });
   }
 
   datasets.push({
-    label: '範囲下限', data: mins, borderColor: 'rgba(143,173,196,0)', backgroundColor: 'rgba(143,173,196,0)',
+    label: '範囲下限', data: plotMins, borderColor: 'rgba(143,173,196,0)', backgroundColor: 'rgba(143,173,196,0)',
     pointRadius: 0, borderWidth: 0, fill: false, order: 4, spanGaps: true
   });
   datasets.push({
-    label: `全期間の範囲（${years[0]}〜${years[years.length-1]}年）`, data: maxs,
+    label: isAnomaly ? `全期間の平年差範囲（${years[0]}〜${years[years.length-1]}年）` : `全期間の範囲（${years[0]}〜${years[years.length-1]}年）`,
+    data: plotMaxs,
     borderColor: 'rgba(143,173,196,0)', backgroundColor: 'rgba(143,173,196,0.35)',
     pointRadius: 0, borderWidth: 0, fill: '-1', order: 4, spanGaps: true
   });
+
+  const fmtVal = (v) => isAnomaly ? formatSigned(v, '°C') : `${v.toFixed(2)}°C`;
 
   climateRangeChartInstance = new Chart(ctx, {
     type: 'line',
@@ -1250,38 +1434,46 @@ function renderClimateRangeChart(resultsByPlant, resetBaseline=false){
           callbacks:{
             label:(item)=>{
               if(item.parsed.y===null) return `${item.dataset.label}: —`;
-              if(item.dataset.label.startsWith('全期間の範囲')){
-                const minVal = mins[item.dataIndex];
-                const minTxt = minVal !== null ? minVal.toFixed(2) : '—';
-                return `${item.dataset.label}: ${minTxt}°C 〜 ${item.parsed.y.toFixed(2)}°C`;
+              if(item.dataset.label.startsWith('全期間の')){
+                const minVal = plotMins[item.dataIndex];
+                const minTxt = minVal !== null ? fmtVal(minVal) : '—';
+                return `${item.dataset.label}: ${minTxt} 〜 ${fmtVal(item.parsed.y)}`;
               }
-              return `${item.dataset.label}: ${item.parsed.y.toFixed(2)}°C`;
+              return `${item.dataset.label}: ${fmtVal(item.parsed.y)}`;
             }
           }
         }
       },
       scales: {
         x: { ticks:{ color:'#8fadc4', font:{size:10}, autoSkip:true, maxTicksLimit:24, maxRotation:0 }, grid:{ color:'#1e3a52', drawTicks:false } },
-        y: { title:{ display:true, text: maAxisLabel('海水温', maWindow), color:'#8fadc4', font:{size:11} }, grid:{ color:'#1e3a52' }, ticks:{ color:'#8fadc4', font:{size:11} } }
+        y: {
+          title:{ display:true, text: maAxisLabel(isAnomaly ? '平年差' : '海水温', maWindow), color:'#8fadc4', font:{size:11} },
+          grid:{ color:'#1e3a52' },
+          ticks:{ color:'#8fadc4', font:{size:11}, callback: (v) => isAnomaly ? (v > 0 ? `+${v}` : `${v}`) : v }
+        }
       }
     }
   });
 
-  const csvHeaders = ['month_day', 'range_min_C', 'range_max_C', `baseline1_avg_${baseline1Start}_${baseline1End}_C`];
-  if(hasBaseline2) csvHeaders.push(`baseline2_avg_${baseline2Start}_${baseline2End}_C`);
-  recentYears.forEach(y=> csvHeaders.push(`${y}_C`));
+  const colSuffix = isAnomaly ? '_anomaly_C' : '_C';
+  const csvHeaders = ['month_day', `range_min${colSuffix}`, `range_max${colSuffix}`, `baseline1_avg_${baseline1Start}_${baseline1End}_C`];
+  if(hasBaseline2) csvHeaders.push(`baseline2_${isAnomaly ? 'diff_' : 'avg_'}${baseline2Start}_${baseline2End}_C`);
+  recentYears.forEach(y=> csvHeaders.push(`${y}${colSuffix}`));
+
+  const recentPlotMap = {};
+  recentYears.forEach(y => { recentPlotMap[y] = toPlot(byYear[y]); });
 
   lastClimateRangeTable = {
     headers: csvHeaders,
     rows: grid.map((md, i)=>{
       const row = [
         md,
-        mins[i] !== null ? mins[i].toFixed(3) : '',
-        maxs[i] !== null ? maxs[i].toFixed(3) : '',
+        plotMins[i] !== null ? plotMins[i].toFixed(3) : '',
+        plotMaxs[i] !== null ? plotMaxs[i].toFixed(3) : '',
         baseline1Avg[i] !== null ? baseline1Avg[i].toFixed(3) : ''
       ];
-      if(hasBaseline2) row.push(baseline2Avg[i] !== null ? baseline2Avg[i].toFixed(3) : '');
-      recentYears.forEach(y=> row.push(byYear[y][i] !== null ? byYear[y][i].toFixed(3) : ''));
+      if(hasBaseline2) row.push(plotBaseline2[i] !== null ? plotBaseline2[i].toFixed(3) : '');
+      recentYears.forEach(y=> row.push(recentPlotMap[y][i] !== null ? recentPlotMap[y][i].toFixed(3) : ''));
       return row;
     })
   };
@@ -1377,16 +1569,97 @@ function renderAllAnalysisCharts(resetBaseline=false){
   document.getElementById('predictResult').innerHTML = '';
 }
 
+function setActiveAnalysisTab(tabId){
+  const target = document.getElementById('panel-' + tabId);
+  if(!target) return;
+  activeAnalysisTab = tabId;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.analysis-panel').forEach(p=>p.style.display='none');
+  target.style.display='block';
+}
+
 function initAnalysisTabs(){
   const tabs = document.querySelectorAll('.tab-btn');
   tabs.forEach(btn=>{
     btn.addEventListener('click', ()=>{
-      tabs.forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      document.querySelectorAll('.analysis-panel').forEach(p=>p.style.display='none');
-      document.getElementById('panel-'+btn.dataset.tab).style.display='block';
+      setActiveAnalysisTab(btn.dataset.tab);
+      syncUrlState();
     });
   });
+}
+
+function syncUrlState(){
+  if(!manifest) return;
+  try{
+    const params = new URLSearchParams();
+    params.set('source', currentSourceId);
+    const ids = Array.from(selected)
+      .map(name => { const p = plants.find(x => x.name === name); return p ? p.id : null; })
+      .filter(Boolean);
+    if(ids.length) params.set('plants', ids.join(','));
+    const rangeVal = document.getElementById('presetRange').value;
+    params.set('range', rangeVal);
+    if(rangeVal === 'custom'){
+      const s = document.getElementById('startDate').value;
+      const e = document.getElementById('endDate').value;
+      if(s) params.set('start', s);
+      if(e) params.set('end', e);
+    }
+    const ma = document.getElementById('mainMaWindow').value;
+    if(ma && ma !== '1') params.set('ma', ma);
+    if(activeAnalysisTab && activeAnalysisTab !== 'yearlyMax') params.set('tab', activeAnalysisTab);
+    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, '', nextUrl);
+  }catch(e){
+    // file:// 等で history.replaceState が制限される環境では無視
+  }
+}
+
+function restoreUrlState(){
+  const params = new URLSearchParams(window.location.search);
+  const srcParam = params.get('source');
+  if(srcParam && availableSources.some(s => s.id === srcParam)){
+    currentSourceId = srcParam;
+  }
+  const plantsParam = params.get('plants');
+  if(plantsParam){
+    selected.clear();
+    plantsParam.split(',').forEach(token => {
+      const t = token.trim();
+      const found = plants.find(p => p.id === t || p.name === t);
+      if(found) selected.add(found.name);
+    });
+  }
+  const maParam = params.get('ma');
+  if(maParam){
+    const maSel = document.getElementById('mainMaWindow');
+    if(Array.from(maSel.options).some(o => o.value === maParam)) maSel.value = maParam;
+  }
+  const rangeParam = params.get('range');
+  if(rangeParam){
+    const rSel = document.getElementById('presetRange');
+    if(Array.from(rSel.options).some(o => o.value === rangeParam)) rSel.value = rangeParam;
+  }
+  const tabParam = params.get('tab');
+  if(tabParam) setActiveAnalysisTab(tabParam);
+  return {
+    rangeParam,
+    startParam: params.get('start'),
+    endParam: params.get('end'),
+  };
+}
+
+async function copyShareUrl(){
+  syncUrlState();
+  const btn = document.getElementById('copyUrlBtn');
+  const orig = btn.textContent;
+  try{
+    await navigator.clipboard.writeText(window.location.href);
+    btn.textContent = 'コピーしました';
+  }catch(e){
+    prompt('このURLをコピーしてください:', window.location.href);
+  }
+  setTimeout(()=>{ btn.textContent = orig; }, 1800);
 }
 
 function renderChart(resultsByPlant){
@@ -1526,6 +1799,7 @@ async function doRender(resetBaseline=true){
 
   const upd = manifest && manifest.generatedAtJst ? ` / 最終更新: ${manifest.generatedAtJst}` : '';
   setStatus(`表示中: ${Object.keys(results).length}地点 / ${startISO} 〜 ${endISO} / ${getCurrentSource().label}${upd}`, 'ok');
+  renderSummaryTable();
   renderStats(results);
   renderPointsMap(results);
   renderChart(results);
@@ -1533,6 +1807,7 @@ async function doRender(resetBaseline=true){
   document.getElementById('dlRow').style.display = 'flex';
   document.getElementById('analysisSection').style.display = 'block';
   renderAllAnalysisCharts(resetBaseline);
+  syncUrlState();
 }
 
 function downloadCsv(){
@@ -1705,6 +1980,22 @@ document.getElementById('presetRange').addEventListener('change', (e)=>{
 document.getElementById('startDate').addEventListener('change', ()=>{ document.getElementById('presetRange').value = 'custom'; });
 document.getElementById('endDate').addEventListener('change', ()=>{ document.getElementById('presetRange').value = 'custom'; });
 document.getElementById('fetchBtn').addEventListener('click', ()=>doRender(true));
+document.getElementById('copyUrlBtn').addEventListener('click', copyShareUrl);
+document.getElementById('toggleSummaryBtn').addEventListener('click', ()=>{
+  summaryVisible = !summaryVisible;
+  renderSummaryTable();
+});
+document.querySelectorAll('#summarySection th[data-sort]').forEach(th => {
+  th.addEventListener('click', ()=>{
+    const k = th.dataset.sort;
+    if(summarySortKey === k) summarySortAsc = !summarySortAsc;
+    else { summarySortKey = k; summarySortAsc = (k === 'name'); }
+    renderSummaryTable();
+  });
+});
+document.getElementById('excludeIncompleteYears').addEventListener('change', ()=>{
+  if(Object.keys(lastResults).length > 0) renderYearlyMaxChart(lastResults);
+});
 document.getElementById('dlCsvBtn').addEventListener('click', downloadCsv);
 document.getElementById('dlPngBtn').addEventListener('click', ()=>downloadChartAsPng(chart, 'sst_chart.png'));
 document.getElementById('applyThresholdBtn').addEventListener('click', ()=>renderThresholdChart(lastResults));
@@ -1718,11 +2009,15 @@ document.getElementById('dlMonthlyPngBtn').addEventListener('click', ()=>downloa
 document.getElementById('predictBtn').addEventListener('click', predictThresholdYear);
 document.getElementById('mainMaWindow').addEventListener('change', ()=>{
   if(Object.keys(lastResults).length > 0) renderChart(lastResults);
+  syncUrlState();
 });
 document.getElementById('dailyOverlayMaWindow').addEventListener('change', ()=>{
   if(Object.keys(lastResults).length > 0) renderDailyOverlayChart(lastResults);
 });
 document.getElementById('climateMaWindow').addEventListener('change', ()=>{
+  if(Object.keys(lastResults).length > 0) renderClimateRangeChart(lastResults, false);
+});
+document.getElementById('climateDisplayMode').addEventListener('change', ()=>{
   if(Object.keys(lastResults).length > 0) renderClimateRangeChart(lastResults, false);
 });
 document.getElementById('dlDailyOverlayCsvBtn').addEventListener('click', ()=>{
@@ -1734,8 +2029,9 @@ document.getElementById('dlDailyOverlayPngBtn').addEventListener('click', ()=>do
 document.getElementById('applyClimateRangeBtn').addEventListener('click', ()=>renderClimateRangeChart(lastResults, false));
 document.getElementById('dlClimateRangeCsvBtn').addEventListener('click', ()=>{
   const w = parseInt(document.getElementById('climateMaWindow').value, 10) || 1;
+  const mode = document.getElementById('climateDisplayMode').value === 'anomaly' ? '_anomaly' : '';
   const tag = w > 1 ? `_ma${w}d` : '';
-  downloadTableAsCsv(lastClimateRangeTable, `sst_climate_range${tag}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`);
+  downloadTableAsCsv(lastClimateRangeTable, `sst_climate_range${mode}${tag}_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.csv`);
 });
 document.getElementById('dlClimateRangePngBtn').addEventListener('click', ()=>downloadChartAsPng(climateRangeChartInstance, 'sst_climate_range.png'));
 document.getElementById('toggleMapBtn').addEventListener('click', ()=>{
@@ -1745,6 +2041,7 @@ document.getElementById('toggleMapBtn').addEventListener('click', ()=>{
 document.getElementById('dataSource').addEventListener('change', (e)=>{
   currentSourceId = e.target.value;
   renderPlantList();
+  renderSummaryTable();
   applyPresetDates(document.getElementById('presetRange').value);
   doRender(true);
 });
@@ -1765,6 +2062,8 @@ async function init(){
   currentSourceId = manifest.defaultSource || (availableSources[0] ? availableSources[0].id : 'oisst');
   plants = manifest.plants || [];
 
+  const urlState = restoreUrlState();
+
   const sel = document.getElementById('dataSource');
   sel.innerHTML = availableSources.map(s=>`<option value="${s.id}" ${s.id===currentSourceId?'selected':''}>${s.label}</option>`).join('');
 
@@ -1772,14 +2071,16 @@ async function init(){
     document.getElementById('headerSub').textContent = `daily SST · OISST v2.1 / GHRSST MUR · 最終更新 ${manifest.generatedAtJst}`;
   }
 
-  // デフォルト選択: 福島第一・柏崎刈羽を優先しつつ、データが存在する地点を選ぶ
-  const preferred = ['福島第一', '柏崎刈羽'];
-  preferred.forEach(name => {
-    const p = plants.find(x => x.name === name);
-    if(p && p.sources && p.sources[currentSourceId] && p.sources[currentSourceId].count > 0){
-      selected.add(name);
-    }
-  });
+  // URL指定がなかった場合のデフォルト選択: 福島第一・柏崎刈羽を優先
+  if(selected.size === 0){
+    const preferred = ['福島第一', '柏崎刈羽'];
+    preferred.forEach(name => {
+      const p = plants.find(x => x.name === name);
+      if(p && p.sources && p.sources[currentSourceId] && p.sources[currentSourceId].count > 0){
+        selected.add(name);
+      }
+    });
+  }
   if(selected.size === 0){
     plants.filter(p => p.sources && p.sources[currentSourceId] && p.sources[currentSourceId].count > 0)
       .slice(0, 2)
@@ -1787,7 +2088,14 @@ async function init(){
   }
 
   renderPlantList();
-  applyPresetDates(document.getElementById('presetRange').value);
+  renderSummaryTable();
+  if(urlState.rangeParam === 'custom' && urlState.startParam && urlState.endParam){
+    applyPresetDates('custom');
+    document.getElementById('startDate').value = urlState.startParam;
+    document.getElementById('endDate').value = urlState.endParam;
+  } else {
+    applyPresetDates(document.getElementById('presetRange').value);
+  }
   await doRender(true);
 }
 init();

@@ -1,61 +1,47 @@
 # 原発近海 海水温モニター（GitHub Pages 自動更新版）
 
-NOAA OISST v2.1（0.25度グリッド・1981年9月〜）および GHRSST MUR（0.01度=約1kmグリッド・2002年6月〜）の日次海面水温データを GitHub Actions で毎日自動取得し、GitHub Pages 上に静的サイトとして公開するツールです。
+NOAA OISST v2.1（0.25度グリッド・1981年9月〜・確定版＋直近 NRT 準リアルタイム補完）および GHRSST MUR（0.01度=約1kmグリッド・2002年6月〜）の日次海面水温データを GitHub Actions で毎日自動取得し、GitHub Pages 上に静的サイトとして公開するツールです。
 
-## 構成
+## 主な機能
+
+- **全観測点サマリー一覧**: 全19地点の最新水温・7日変化・平年値・**平年差（アノマリー）**を一覧比較・ソート（行クリックで即座にグラフ表示）
+- **採取ポイント地図**: OpenStreetMap 上に指定座標・実際の海上格子点・1グリッドセル代表範囲を表示
+- **日次推移グラフ＋移動平均**: 生データ / 7日 / 15日 / 30日 / **365日移動平均（長期トレンド）**の切り替え
+- **分析タブ（5種類）**:
+  - **年別最高水温**: 線形回帰トレンド線付き。夏期未通過・データ不足の不完全な年（年明け直後の当年など）を自動除外する切替に対応
+  - **閾値超過日数**: 任意閾値ごとの年別超過日数／超過率(%)
+  - **月別平均**: 直近4年強調＋全期間平均＋指定月・閾値の線形回帰到達年予測（決定係数 $R^2$ 付き）
+  - **日次推移（年別重ね）**: 366日グリッド上で生データ / 7日 / 15日 / 30日移動平均を年別比較
+  - **平年範囲との比較**: Copernicus/ECMWF 形式の全期間範囲帯・任意基準期間の平年値2本・直近N年強調に加え、**実測水温／平年差（アノマリー）モード**および移動平均切替に対応
+- **URL 状態共有＆出力**: 表示中のデータソース・地点・期間・移動平均・タブを URL パラメータへ自動同期（`URLコピー` ボタン付き）。全グラフの CSV ダウンロード・印刷向け高解像度 PNG 書き出し対応
+- **検索エンジン除外（Noindex）**: `docs/index.html` の `meta robots`（`noindex, nofollow, noarchive, noimageindex`）と `docs/robots.txt`（`Disallow: /`）を両方設置
+
+## ファイル構成
 
 - `plants.json` — 監視対象の観測点リスト（日本の原発18地点＋台湾 第三原発）
-- `scripts/fetch_sst.py` — NOAA ERDDAP から差分取得して `docs/data/` の静的JSONを生成するスクリプト（Python標準ライブラリのみ）
-- `.github/workflows/update-sst.yml` — 毎日 06:15 JST の自動更新および GitHub Pages へのデプロイワークフロー
+- `scripts/fetch_sst.py` — NOAA ERDDAP マルチミラー（NCEI / Upwell / CoastWatch / PacIOOS）から自動取得するスクリプト（Python 3 標準ライブラリのみ）
+- `.github/workflows/update-sst.yml` — 毎日 06:15 JST の自動更新および GitHub Pages への自動デプロイ
 - `docs/` — GitHub Pages の公開フォルダ
-  - `docs/index.html` — グラフ・地図・分析タブ・CSV/PNG出力を備えた静的Webアプリ（`noindex` メタタグ付き）
-  - `docs/robots.txt` — クローラー除外設定（`Disallow: /`）
-  - `docs/.nojekyll` — GitHub Pages での Jekyll 処理を無効化
-  - `docs/data/` — 観測点ごとの静的JSONデータ
-    - `manifest.json` — データソース・地点一覧・最終更新日時
-    - `<source>/<plant_id>/history.json` — 前年以前の確定済み過去データ（年1回のみ更新）
-    - `<source>/<plant_id>/recent.json` — 直近データ（1日1行フォーマットで差分肥大化を防止）
+  - `docs/index.html` — 静的 Web アプリ（`noindex` 付き）
+  - `docs/robots.txt` / `docs/.nojekyll`
+  - `docs/data/manifest.json` — データソース・全地点サマリー統計・最終更新日時
+  - `docs/data/<source>/<plant_id>/history.json` — 前年以前の確定済み過去データ（実データ・座標が変わらない限り書き換えなし）
+  - `docs/data/<source>/<plant_id>/recent.json` — 直近データ（1日1行形式で Git 差分を最小化）
 
-## データ処理負荷と保存容量について
+## 自動運用の仕組み（信頼性・容量設計）
 
-- **保存料・利用料**: GitHub Pages および GitHub Actions の無料枠内で **無料（0円）** で運用できます。
-- **毎日更新の負荷**: 2回目以降の自動実行は直近21日分のみを差分取得するため、全19地点×2ソースでも **1〜2分程度** で完了します（Public リポジトリなら Actions 無制限、Private でも月2,000分の無料枠に対して月約60分＝約3%）。
-- **容量とGit履歴の肥大化対策**:
-  - サイト全体の容量は全19地点×2ソース揃っても **約9〜10 MB**（GitHub Pages の上限 1 GB の約1%）。
-  - 確定済みの過去データ（`history.json`）は年に1回しか書き換えず、毎日更新される `recent.json` は 1日1行 で保存するため、Git の差分圧縮が効きリポジトリの肥大化を抑えられます。
-
-## GitHub での公開手順
-
-1. GitHub で新しいリポジトリを作成します（例: `sea-temp-hist`）。
-   - ※ GitHub Free プランで GitHub Pages を利用する場合は **Public** リポジトリが必要です。リポジトリ自体も非公開にしたい場合は GitHub Pro 以上で **Private** リポジトリ＋GitHub Pages を利用してください。
-2. このフォルダで Git を初期化してプッシュします:
-   ```bash
-   git init -b main
-   git add .
-   git commit -m "Initial commit: GitHub Pages automated SST monitor"
-   git remote add origin https://github.com/<あなたのユーザー名>/<リポジトリ名>.git
-   git push -u origin main
-   ```
-3. GitHub のリポジトリ画面で **Settings → Pages** を開きます。
-4. **Build and deployment → Source** を **`GitHub Actions`** に変更します。
-5. **Actions** タブを開き、**`Update SST Data and Deploy Pages`** → **`Run workflow`** を実行します。
-   - 初回実行時に、未取得だった地点（福島第一 OISST、福島第二、大間など）と直近数ヶ月分のデータが自動取得され、そのまま GitHub Pages へデプロイされます。
-   - 以降は毎日 06:15 JST に自動更新されます。
-
-## 検索エンジン除外（Noindex）についての注意点
-
-本サイトには以下の2つを設定しています。
-
-- `docs/index.html`: `<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">`
-- `docs/robots.txt`: `User-agent: *` / `Disallow: /`
-
-> **補足**:
-> - `robots.txt` で `Disallow: /` を設定するとクローラーがページ自体にアクセスしなくなるため、万が一外部サイトから URL にリンクが貼られた場合、Google が `<meta name="robots" content="noindex">` を読めず URL だけ検索結果に残るケースがまれにあります。外部リンクを一切貼らない運用であれば問題ありませんが、より確実に Google から除外したい場合は `docs/robots.txt` の `Disallow: /` を外して `meta noindex` に任せる運用も選択肢になります。
-> - リポジトリが **Public** の場合、GitHub 上のリポジトリページ自体は GitHub 検索・Web検索の対象になり得ます。リポジトリの説明文・Topics を空にし、他サイトからリンクしないようにすると目立ちにくくなります。
+- **毎日約1〜2分で完了**: 通常日は OISST 直近45日（確定版＋NRT補完）・MUR 直近21日のみ差分取得します。
+- **耐障害性**:
+  - 実行開始時に全ミラーへ疎通テストを行い、応答したサーバーを自動優先使用
+  - MUR は 4 ヶ月（120日）チャンク＋1並列セマフォで HTTP 503 制限を回避し、タイムアウト時は自動で2分割再試行
+  - 既存データ途中に 60 日超の欠測穴があれば自動検知・修復
+  - タイムバジェット（38分）到達時は取得済み分を安全に保存・コミットし、次回続きから再開
+  - 最新データが 10 日以上停滞した場合や未取得地点がある場合は GitHub Actions 上に `::warning::` アノテーションを出力
+- **容量・料金**: 全19地点×2ソース合計で約 9〜10 MB（GitHub Pages 上限 1 GB の約 1%）。GitHub Free / Pages の範囲内で無料運用できます。
 
 ## 観測点の追加・変更
 
-`plants.json` に以下のようなエントリを追加して `main` ブランチへコミットすると、GitHub Actions が自動で全期間の海水温データを取得して公開サイトへ反映します。
+`plants.json` に地点を追加または座標を変更して `main` ブランチへコミットすると、GitHub Actions が自動で全期間の海水温データを取得して公開サイトへ反映します。
 
 ```json
 {
