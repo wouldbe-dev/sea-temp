@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-08T02:17:30Z",
-  "generatedAtJst": "2026-12-08 11:17 JST",
+  "generatedAt": "2026-12-08T03:06:49Z",
+  "generatedAtJst": "2026-12-08 12:06 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "latestBySource": {
-    "oisst": "2026-11-14",
+    "oisst": "2026-12-06",
     "mur": "2026-12-06"
   },
   "plants": [
@@ -33,18 +33,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 43.125,
           "actualLon": 140.375,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 12.92,
-          "delta7": -2.07,
-          "climatology": 13.21,
-          "anomaly": -0.29,
+          "latestDate": "2026-12-06",
+          "latestValue": 13.4,
+          "delta7": 1.16,
+          "climatology": 10.48,
+          "anomaly": 2.92,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -75,18 +75,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 41.125,
           "actualLon": 141.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 15.74,
-          "delta7": -1.58,
-          "climatology": 15.56,
-          "anomaly": 0.18,
+          "latestDate": "2026-12-06",
+          "latestValue": 15.08,
+          "delta7": 0.54,
+          "climatology": 13.19,
+          "anomaly": 1.89,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -117,18 +117,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 38.375,
           "actualLon": 141.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 16.2,
-          "delta7": -1.39,
-          "climatology": 16.6,
-          "anomaly": -0.4,
+          "latestDate": "2026-12-06",
+          "latestValue": 14.35,
+          "delta7": 0.09,
+          "climatology": 14.55,
+          "anomaly": -0.2,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -159,18 +159,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 141.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 18.1,
-          "delta7": -2.2,
-          "climatology": 17.44,
-          "anomaly": 0.66,
+          "latestDate": "2026-12-06",
+          "latestValue": 15.11,
+          "delta7": 0.24,
+          "climatology": 15.82,
+          "anomaly": -0.71,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -201,18 +201,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 141.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 18.1,
-          "delta7": -2.2,
-          "climatology": 17.44,
-          "anomaly": 0.66,
+          "latestDate": "2026-12-06",
+          "latestValue": 15.11,
+          "delta7": 0.24,
+          "climatology": 15.82,
+          "anomaly": -0.71,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -243,18 +243,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 36.375,
           "actualLon": 140.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 19.01,
-          "delta7": -1.59,
-          "climatology": 18.77,
-          "anomaly": 0.24,
+          "latestDate": "2026-12-06",
+          "latestValue": 16.82,
+          "delta7": 0.19,
+          "climatology": 16.9,
+          "anomaly": -0.08,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -285,18 +285,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
           "actualLon": 138.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 19.77,
-          "delta7": -1.01,
-          "climatology": 18.38,
-          "anomaly": 1.39,
+          "latestDate": "2026-12-06",
+          "latestValue": 17.57,
+          "delta7": -0.26,
+          "climatology": 16.26,
+          "anomaly": 1.31,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -328,18 +328,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.125,
           "actualLon": 136.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.71,
-          "delta7": -0.95,
-          "climatology": 18.85,
-          "anomaly": 1.86,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.13,
+          "delta7": -0.24,
+          "climatology": 16.64,
+          "anomaly": 1.49,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -370,18 +370,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 34.625,
           "actualLon": 138.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.82,
-          "delta7": -0.79,
-          "climatology": 21.4,
-          "anomaly": -0.58,
+          "latestDate": "2026-12-06",
+          "latestValue": 17.34,
+          "delta7": -0.06,
+          "climatology": 19.33,
+          "anomaly": -1.99,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -412,18 +412,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.875,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.81,
-          "delta7": -1.24,
-          "climatology": 19.43,
-          "anomaly": 1.38,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.28,
+          "delta7": -0.25,
+          "climatology": 17.24,
+          "anomaly": 1.04,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -454,18 +454,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.875,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.81,
-          "delta7": -1.24,
-          "climatology": 19.43,
-          "anomaly": 1.38,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.28,
+          "delta7": -0.25,
+          "climatology": 17.24,
+          "anomaly": 1.04,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -496,18 +496,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.9,
-          "delta7": -1.12,
-          "climatology": 19.44,
-          "anomaly": 1.46,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.28,
+          "delta7": -0.3,
+          "climatology": 17.25,
+          "anomaly": 1.03,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -538,18 +538,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 135.625,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 20.9,
-          "delta7": -1.12,
-          "climatology": 19.44,
-          "anomaly": 1.46,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.28,
+          "delta7": -0.3,
+          "climatology": 17.25,
+          "anomaly": 1.03,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -580,18 +580,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15317,
+          "endDate": "2026-12-06",
+          "count": 15339,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
           "actualLon": 133.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 21.47,
-          "delta7": -0.94,
-          "climatology": 19.89,
-          "anomaly": 1.58,
+          "latestDate": "2026-12-06",
+          "latestValue": 19.63,
+          "delta7": 0.11,
+          "climatology": 17.91,
+          "anomaly": 1.72,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -622,18 +622,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.375,
           "actualLon": 132.375,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 21.85,
-          "delta7": -1.25,
-          "climatology": 20.85,
-          "anomaly": 1.0,
+          "latestDate": "2026-12-06",
+          "latestValue": 20.17,
+          "delta7": 0.45,
+          "climatology": 18.94,
+          "anomaly": 1.23,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -664,18 +664,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.625,
           "actualLon": 129.875,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 21.48,
-          "delta7": -0.67,
-          "climatology": 20.72,
-          "anomaly": 0.76,
+          "latestDate": "2026-12-06",
+          "latestValue": 18.78,
+          "delta7": -0.78,
+          "climatology": 18.84,
+          "anomaly": -0.06,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -706,18 +706,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 31.875,
           "actualLon": 130.125,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 22.71,
-          "delta7": -0.84,
-          "climatology": 22.16,
-          "anomaly": 0.55,
+          "latestDate": "2026-12-06",
+          "latestValue": 20.76,
+          "delta7": 0.42,
+          "climatology": 20.15,
+          "anomaly": 0.61,
           "climPeriod": "1981-2025"
         },
         "mur": {
@@ -748,19 +748,35 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15330,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
-          "actualLat": 41.375,
+          "actualLat": 41.625,
           "actualLon": 140.875,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 16.3,
-          "delta7": -1.65,
-          "climatology": 15.63,
-          "anomaly": 0.67,
+          "latestDate": "2026-12-06",
+          "latestValue": 15.46,
+          "delta7": -0.18,
+          "climatology": 13.18,
+          "anomaly": 2.28,
           "climPeriod": "1981-2025"
+        },
+        "mur": {
+          "startDate": "2002-06-01",
+          "endDate": "2026-12-06",
+          "count": 8953,
+          "hasHistory": true,
+          "hasRecent": true,
+          "actualLat": 41.51,
+          "actualLon": 140.9,
+          "usedEndpoint": "CoastWatch ERDDAP（MUR, 経度 ±180表記）",
+          "latestDate": "2026-12-06",
+          "latestValue": 11.24,
+          "delta7": -2.74,
+          "climatology": 13.22,
+          "anomaly": -1.98,
+          "climPeriod": "2002-2025"
         }
       }
     },
@@ -774,18 +790,18 @@
       "sources": {
         "oisst": {
           "startDate": "1981-09-01",
-          "endDate": "2026-11-14",
-          "count": 15315,
+          "endDate": "2026-12-06",
+          "count": 15337,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 21.875,
           "actualLon": 120.875,
           "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
-          "latestDate": "2026-11-14",
-          "latestValue": 27.33,
-          "delta7": -0.24,
-          "climatology": 26.57,
-          "anomaly": 0.76,
+          "latestDate": "2026-12-06",
+          "latestValue": 27.23,
+          "delta7": 0.79,
+          "climatology": 25.58,
+          "anomaly": 1.65,
           "climPeriod": "1981-2025"
         },
         "mur": {
