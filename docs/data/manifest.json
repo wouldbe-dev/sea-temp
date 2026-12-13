@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12T22:25:47Z",
-  "generatedAtJst": "2026-12-13 07:25 JST",
+  "generatedAt": "2026-12-13T23:10:21Z",
+  "generatedAtJst": "2026-12-14 08:10 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -249,7 +249,7 @@
           "hasRecent": true,
           "actualLat": 36.375,
           "actualLon": 140.625,
-          "usedEndpoint": "CoastWatch ERDDAP（経度 ±180表記, final）",
+          "usedEndpoint": "CoastWatch ERDDAP（経度 0-360表記, final）",
           "latestDate": "2026-12-11",
           "latestValue": 15.93,
           "delta7": 0.01,
