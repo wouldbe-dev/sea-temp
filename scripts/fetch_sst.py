@@ -54,6 +54,7 @@ DATA_SOURCES = {
         "short_label": "NOAA OISST v2.1",
         "resolution_deg": 0.25,
         "search_radius_deg": 0.80,
+        "relocate_note_deg": 0.125,  # 指定座標が格子セル（±0.125度）の外なら注記を出す
         "chunk_years": 2,
         "refresh_days": 45,  # final確定版が2〜4週間遅れで追いついた際にNRT速報値を確定値で上書き
         "max_concurrent": 3,
@@ -101,6 +102,7 @@ DATA_SOURCES = {
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
         "search_radius_deg": 0.06,
+        "relocate_note_deg": 0.02,
         "chunk_years": 1,
         "max_chunk_days": 120,  # MURは4ヶ月単位で取得（2023年以降のタイムアウト防止・高速安定化）
         "refresh_days": 21,
@@ -143,6 +145,15 @@ def to360(lon):
 def load_plants():
     with open(PLANTS_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def grid_point_override(source_id, plant):
+    """plants.json の gridPoint で格子点が明示指定されていれば (lat, lon) を返す。
+
+    最近傍探索では半島の反対側など別の海域の格子点が選ばれうるため、その場合に使う。
+    """
+    point = (plant.get("gridPoint") or {}).get(source_id)
+    return (point[0], point[1]) if point else None
 
 
 def rollover_cutoff_iso(today=None):
@@ -487,7 +498,7 @@ def same_oisst_cell(req_lat, req_lon, new_lat, new_lon, actual_lat, actual_lon):
     return False
 
 
-def load_existing_series(source_id, plant):
+def load_existing_series(source_id, plant, ignore_override=False):
     """既存の history.json / recent.json を読み込んで統合する。格子点が変わる座標変更時はリセット。"""
     pdir = plant_data_dir(source_id, plant["id"])
     hist = load_json_if_exists(os.path.join(pdir, "history.json"))
@@ -505,6 +516,12 @@ def load_existing_series(source_id, plant):
             actual_lat = part["actualLat"]
         if part.get("actualLon") is not None:
             actual_lon = part["actualLon"]
+
+    override = None if ignore_override else grid_point_override(source_id, plant)
+    if override and actual_lat is not None and actual_lon is not None:
+        if abs(actual_lat - override[0]) > 1e-3 or abs(actual_lon - override[1]) > 1e-3:
+            log(f"  [{source_id}] {plant['name']} 格子点の指定変更を検出 ({actual_lat},{actual_lon}) -> {override}。新しい格子点で再取得します。")
+            return {}, None, None, None
 
     for part in (hist, rec):
         if not part:
@@ -568,12 +585,16 @@ def save_split_series(source_id, plant, records, actual_lat, actual_lon, used_en
     return changed
 
 
-def compute_relocated_note(source, req_lat, req_lon, actual_lat, actual_lon):
+def compute_relocated_note(source, req_lat, req_lon, actual_lat, actual_lon, overridden=False):
     if actual_lat is None or actual_lon is None:
         return None
-    grid = source.get("resolution_deg", 0.25)
-    displacement = math.hypot(actual_lat - req_lat, actual_lon - req_lon)
-    if displacement > grid * 2:
+    displacement = max(abs(actual_lat - req_lat), abs(actual_lon - req_lon))
+    if displacement > source["relocate_note_deg"] + 1e-6:
+        if overridden:
+            return (
+                f"指定地点（{req_lat:.4f}, {req_lon:.4f}）の格子点には海洋データがないため、"
+                f"同じ海域に面した格子点（{actual_lat:.4f}, {actual_lon:.4f}）を指定して使用しています。"
+            )
         return (
             f"指定地点（{req_lat:.4f}, {req_lon:.4f}）は海洋データが常に欠測（陸地や内湾に近いため）"
             f"でしたので、近隣の海上地点（{actual_lat:.4f}, {actual_lon:.4f}）のデータを代わりに使用しています。"
@@ -762,8 +783,13 @@ def plan_plant_task(source_id, plant, force_full=False):
 
 
 def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
+    """1地点を更新し (ok, changed, hit_deadline) を返す。
+
+    ok は「今回データを取得でき、かつ失敗したチャンクがない」場合のみ True。
+    既存データが残っているだけでは成功とみなさない。
+    """
     if deadline is not None and time.monotonic() >= deadline:
-        return True, False, True
+        return False, False, True
 
     today = date.today()
     end_iso = today.isoformat()
@@ -771,9 +797,13 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         source_id, plant, force_full=force_full
     )
 
-    query_lat = actual_lat if actual_lat is not None else plant["lat"]
-    query_lon = actual_lon if actual_lon is not None else plant["lon"]
-    allow_relocate = actual_lat is None
+    override = grid_point_override(source_id, plant)
+    if override:
+        query_lat, query_lon = override
+    else:
+        query_lat = actual_lat if actual_lat is not None else plant["lat"]
+        query_lon = actual_lon if actual_lon is not None else plant["lon"]
+    allow_relocate = actual_lat is None and override is None
 
     total_new = 0
     all_failed = []
@@ -826,6 +856,21 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         if tail_hit:
             hit_deadline = True
 
+    # --full や gridPoint 変更時は既存データを引き継がずに取得するため、保存前に突き合わせる。
+    # 途中で失敗しても、取得できなかった期間の既存データを失わないようにする。
+    if (force_full or override) and records:
+        old_records, old_lat, old_lon, _ = load_existing_series(source_id, plant, ignore_override=True)
+        same_cell = (
+            old_lat is not None and old_lon is not None
+            and actual_lat is not None and actual_lon is not None
+            and abs(old_lat - actual_lat) < 1e-3 and abs(old_lon - actual_lon) < 1e-3
+        )
+        if same_cell:
+            records = {**old_records, **records}
+        elif old_records and (all_failed or hit_deadline):
+            log(f"  [WARN] {plant['name']} ({source_id}): 新しい格子点の全期間取得が未完了のため、既存データを維持します。")
+            return False, False, hit_deadline
+
     # 3. OISST等、確定版に遅延があるデータソースは直近のみ NRT 速報版で補完（確定値は上書きしない）
     if not hit_deadline and records and DATA_SOURCES[source_id].get("nrt_endpoints"):
         nrt_lat = actual_lat if actual_lat is not None else query_lat
@@ -847,7 +892,7 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
         f"{' [更新あり]' if changed else ' [変更なし]'}"
         f"{f' [一部繰り越し: {len(all_failed)}件]' if all_failed else ''}"
     )
-    return True, changed, hit_deadline
+    return total_new > 0 and not all_failed, changed, hit_deadline
 
 
 def compute_summary_stats(records):
@@ -961,7 +1006,10 @@ def build_manifest(plants, force_update_timestamp=False):
             if sid not in latest_by_source or end_d > latest_by_source[sid]:
                 latest_by_source[sid] = end_d
 
-            relocated_note = compute_relocated_note(cfg, plant["lat"], plant["lon"], actual_lat, actual_lon)
+            relocated_note = compute_relocated_note(
+                cfg, plant["lat"], plant["lon"], actual_lat, actual_lon,
+                overridden=grid_point_override(sid, plant) == (actual_lat, actual_lon),
+            )
             summary = compute_summary_stats(records)
             src_info = {
                 "startDate": start_d,
@@ -1029,6 +1077,16 @@ def check_data_health_warnings(manifest):
                 f"::warning title=Stale SST Data ({sid})::{sid} の最新データが {latest_iso}（{lag}日前）で停滞しています。",
                 flush=True,
             )
+
+        # 全体の最新日だけでは1地点の停滞に気づけないため、地点ごとにも判定する
+        stale = [
+            f"{p['name']}({p['sources'][sid]['endDate']})"
+            for p in manifest.get("plants", [])
+            if sid in p.get("sources", {})
+            and (today - date.fromisoformat(p["sources"][sid]["endDate"])).days > STALE_ALERT_DAYS
+        ]
+        if stale and lag <= STALE_ALERT_DAYS:
+            print(f"::warning title=Stale Plants ({sid})::停滞している地点: {', '.join(stale)}", flush=True)
 
     for p in manifest.get("plants", []):
         for sid in DATA_SOURCES:
@@ -1105,7 +1163,7 @@ def main():
     parser = argparse.ArgumentParser(description="原発近海 海水温モニター 自動データ取得スクリプト")
     parser.add_argument("--source", default="all", choices=["all", "oisst", "mur"], help="取得するデータソース")
     parser.add_argument("--plant", default="", help="対象地点ID（カンマ区切り、省略時は全地点）")
-    parser.add_argument("--full", action="store_true", help="既存データを無視して全期間を再取得")
+    parser.add_argument("--full", action="store_true", help="全期間を再取得（取得できなかった日は既存データを維持）")
     parser.add_argument("--delay", type=float, default=0.3, help="リクエスト間の待機秒数")
     parser.add_argument("--workers", type=int, default=3, help="同時取得ワーカー数（デフォルト: 3）")
     parser.add_argument("--max-minutes", type=float, default=25.0, help="タイムバジェット（分）。到達時は安全に途中保存して終了（0で無制限）")
@@ -1141,8 +1199,8 @@ def main():
     workers = max(1, min(args.workers, 6))
     log(f"取得開始: 全{len(tasks)}タスク / workers={workers} / max_minutes={args.max_minutes}")
 
-    ok_count = 0
-    fail_count = 0
+    ok_by_source = {sid: 0 for sid in target_sources}
+    failed_by_source = {sid: [] for sid in target_sources}
     any_changed = False
     stopped_by_deadline = False
 
@@ -1150,19 +1208,22 @@ def main():
         group = [(sid, plant) for p, sid, plant in tasks if p == prio]
         if deadline is not None and time.monotonic() >= deadline:
             stopped_by_deadline = True
-            break
+            for sid, plant in group:
+                failed_by_source[sid].append(plant["name"])
+            continue
 
         with ThreadPoolExecutor(max_workers=workers) as ex:
-            futs = [
-                ex.submit(update_one, sid, plant, args.full, args.delay, deadline)
+            futs = {
+                ex.submit(update_one, sid, plant, args.full, args.delay, deadline): (sid, plant)
                 for sid, plant in group
-            ]
+            }
             for fut in as_completed(futs):
+                sid, plant = futs[fut]
                 ok, changed, hit_dl = fut.result()
                 if ok:
-                    ok_count += 1
+                    ok_by_source[sid] += 1
                 else:
-                    fail_count += 1
+                    failed_by_source[sid].append(plant["name"])
                 if changed:
                     any_changed = True
                 if hit_dl:
@@ -1170,12 +1231,26 @@ def main():
 
     manifest, _ = build_manifest(plants, force_update_timestamp=any_changed)
     check_data_health_warnings(manifest)
+    ok_count = sum(ok_by_source.values())
+    fail_count = sum(len(v) for v in failed_by_source.values())
     log(
-        f"全処理完了: 成功={ok_count}, 失敗={fail_count}"
+        f"全処理完了: 成功={ok_count}, 未完了={fail_count}"
         f"{' (タイムバジェット到達のため残りは次回に繰り越し)' if stopped_by_deadline else ''}"
     )
 
-    if ok_count == 0 and fail_count > 0:
+    dead_sources = []
+    for sid in target_sources:
+        failed = failed_by_source[sid]
+        if not failed:
+            continue
+        if ok_by_source[sid] == 0:
+            dead_sources.append(sid)
+            print(f"::error title=SST Fetch Failed ({sid})::{sid} は全{len(failed)}地点で取得を完了できませんでした。", flush=True)
+        else:
+            print(f"::warning title=SST Fetch Incomplete ({sid})::取得を完了できなかった地点: {', '.join(failed)}", flush=True)
+
+    # データソースが丸ごと取得できなかった場合は異常終了し、Actions の失敗通知で気づけるようにする
+    if dead_sources:
         sys.exit(1)
 
 

@@ -409,8 +409,13 @@ function isoToDayNum(iso){
   return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
 }
 
+function dayNumToIso(day){
+  return new Date(day * 86400000).toISOString().substring(0, 10);
+}
+
 // カレンダー日数ベースの後方移動平均（[d-(W-1)日, d] の平均を O(N) で算出）
-function computeMovingAverage(series, windowDays){
+// fillMissingDays: 観測のない日も、窓内の観測数が足りていれば平均値を出力する
+function computeMovingAverage(series, windowDays, fillMissingDays=false){
   const w = parseInt(windowDays, 10) || 1;
   if(w <= 1 || !series || series.length === 0) return series || [];
   const minObs = w >= 365 ? 250 : Math.max(1, Math.ceil(w * 0.5));
@@ -428,16 +433,27 @@ function computeMovingAverage(series, windowDays){
     if(count >= minObs){
       out.push({ date: series[right].date, value: sum / count });
     }
+    if(fillMissingDays && right + 1 < series.length){
+      for(let day = days[right] + 1; day < days[right + 1]; day++){
+        while(left <= right && day - days[left] >= w){
+          sum -= series[left].value;
+          left++;
+        }
+        const n = right - left + 1;
+        if(n < minObs) break;
+        out.push({ date: dayNumToIso(day), value: sum / n });
+      }
+    }
   }
   return out;
 }
 
 // 表示期間の境界や年またぎで欠けないよう、全期間データで移動平均を出してから期間絞り込みを行う
-function getSmoothedRangeSeries(name, windowDays){
+function getSmoothedRangeSeries(name, windowDays, fillMissingDays=false){
   const w = parseInt(windowDays, 10) || 1;
   const full = lastFullResults[name] || lastResults[name] || [];
   if(w <= 1) return lastResults[name] || [];
-  const smoothed = computeMovingAverage(full, w);
+  const smoothed = computeMovingAverage(full, w, fillMissingDays);
   const { start, end } = lastDateRange;
   if(!start || !end) return smoothed;
   return smoothed.filter(d => d.date >= start && d.date <= end);
@@ -1669,21 +1685,28 @@ function renderChart(resultsByPlant){
   const maWindow = parseInt(document.getElementById('mainMaWindow').value, 10) || 1;
   const displayByPlant = {};
   Object.keys(resultsByPlant).forEach(name => {
-    displayByPlant[name] = getSmoothedRangeSeries(name, maWindow);
+    displayByPlant[name] = getSmoothedRangeSeries(name, maWindow, true);
   });
 
-  const allDatesSet = new Set();
-  Object.values(displayByPlant).forEach(series => series.forEach(d => allDatesSet.add(d.date)));
-  const allDates = Array.from(allDatesSet).sort();
+  // 欠測日も横軸に残し、線が途切れて見えるよう表示期間の全日付を並べる
+  const src = getCurrentSource();
+  const latest = (manifest && manifest.latestBySource && manifest.latestBySource[currentSourceId]) || lastDateRange.end;
+  const axisStart = lastDateRange.start < src.datasetStart ? src.datasetStart : lastDateRange.start;
+  const axisEnd = lastDateRange.end > latest ? latest : lastDateRange.end;
+  const allDates = [];
+  for(let day = isoToDayNum(axisStart); day <= isoToDayNum(axisEnd); day++) allDates.push(dayNumToIso(day));
 
   const datasets = Object.keys(displayByPlant).map(name=>{
     const plant = plants.find(p=>p.name===name);
     const series = displayByPlant[name];
     const lookup = {};
     series.forEach(d => { lookup[d.date] = d.value; });
-    return {label: plant.name, data: allDates.map(date => lookup[date] !== undefined ? lookup[date] : null),
+    const data = allDates.map(date => lookup[date] !== undefined ? lookup[date] : null);
+    // 前後が欠測の日は線にならず見えなくなるため、点で表示する
+    const isolated = data.map((v, i) => v !== null && (data[i-1] ?? null) === null && (data[i+1] ?? null) === null);
+    return {label: plant.name, data,
       borderColor: plant.color, backgroundColor: plant.color, borderWidth: 2,
-      pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: maWindow > 1};
+      pointRadius: isolated.includes(true) ? isolated.map(b => b ? 1.5 : 0) : 0, pointHoverRadius: 4, tension: 0.15, spanGaps: false};
   });
 
   const n = allDates.length;
@@ -1816,7 +1839,7 @@ function downloadCsv(){
   const maWindow = parseInt(document.getElementById('mainMaWindow').value, 10) || 1;
   const maTag = maWindow > 1 ? `_ma${maWindow}d` : '';
   const seriesMap = {};
-  names.forEach(n => { seriesMap[n] = getSmoothedRangeSeries(n, maWindow); });
+  names.forEach(n => { seriesMap[n] = getSmoothedRangeSeries(n, maWindow, true); });
   const allDates = new Set();
   names.forEach(n=>seriesMap[n].forEach(d=>allDates.add(d.date)));
   const sortedDates = Array.from(allDates).sort();

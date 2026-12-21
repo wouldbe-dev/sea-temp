@@ -13,6 +13,7 @@
     "en": "Higashidori",
     "lat": 41.1875,
     "lon": 141.3839,
+    "gridPoint": { "oisst": [41.125, 141.625] },
     "color": "#4a8fe0"
   },
   {

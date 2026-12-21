@@ -47,6 +47,7 @@ jobs:
       contents: write
     outputs:
       commit_sha: ${{ steps.commit.outputs.sha }}
+      fetch_outcome: ${{ steps.fetch.outcome }}
 
     steps:
       - name: Checkout repository
@@ -75,8 +76,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # 失敗しても取得済み分の保存と公開は続け、最後の report-fetch-failure で失敗を通知する
       - name: Fetch latest SST data
+        id: fetch
         if: steps.check.outputs.run_fetch == 'true'
+        continue-on-error: true
         env:
           INPUT_SOURCE: ${{ inputs.source || 'all' }}
           INPUT_PLANT: ${{ inputs.plant || '' }}
@@ -145,3 +149,14 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  report-fetch-failure:
+    needs: [update-data, deploy-pages]
+    if: always() && needs.update-data.outputs.fetch_outcome == 'failure'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail the run when SST fetch failed
+        run: |
+          echo "::error::SSTデータの取得に失敗しました。update-data ジョブのログを確認してください。"
+          exit 1
