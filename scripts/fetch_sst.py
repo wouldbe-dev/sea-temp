@@ -39,6 +39,7 @@ DATA_DIR = os.path.join(ROOT_DIR, "docs", "data")
 MANIFEST_PATH = os.path.join(DATA_DIR, "manifest.json")
 
 ROLLOVER_JAN_DAY = 20     # 1月20日以降になったら前年分を確定済み history.json に統合
+SUSPECT_BELOW_C = 0.0     # 監視地点の海域で現実的でない低温値（MURの海氷誤判定など）。統計から除外する
 STALE_ALERT_DAYS = 10     # 最新日がこれ以上古い場合に Actions 警告を出す
 
 _LOG_LOCK = threading.Lock()
@@ -54,6 +55,8 @@ DATA_SOURCES = {
         "short_label": "NOAA OISST v2.1",
         "resolution_deg": 0.25,
         "search_radius_deg": 0.80,
+        "clim_base": (1991, 2020),  # 平年値の基準期間
+        "gap_fill_opendap": "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/sst.day.mean.{year}.nc",
         "relocate_note_deg": 0.125,  # 指定座標が格子セル（±0.125度）の外なら注記を出す
         "chunk_years": 2,
         "refresh_days": 45,  # final確定版が2〜4週間遅れで追いついた際にNRT速報値を確定値で上書き
@@ -102,6 +105,7 @@ DATA_SOURCES = {
         "short_label": "GHRSST MUR",
         "resolution_deg": 0.01,
         "search_radius_deg": 0.06,
+        "clim_base": (2003, 2020),  # 2002年6月開始のため、通年データが揃う2003年から
         "relocate_note_deg": 0.02,
         "chunk_years": 1,
         "max_chunk_days": 120,  # MURは4ヶ月単位で取得（2023年以降のタイムアウト防止・高速安定化）
@@ -751,6 +755,88 @@ def fetch_nrt_overlay(source_id, plant, query_lat, query_lon, after_date_iso, to
         return {}
 
 
+def find_missing_days(records, until_iso):
+    """最初の観測日から until_iso までの欠測日（ISO文字列）を返す。"""
+    if not records:
+        return []
+    cur = date.fromisoformat(min(records))
+    end = min(date.fromisoformat(max(records)), date.fromisoformat(until_iso))
+    out = []
+    while cur <= end:
+        iso = cur.isoformat()
+        if iso not in records:
+            out.append(iso)
+        cur += timedelta(days=1)
+    return out
+
+
+_OPENDAP_CACHE = {}
+
+
+def open_text(url, timeout=40):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (SST-monitor-gh-actions)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def parse_opendap_series(text):
+    """THREDDS の .ascii 応答（1格子点の時系列）を (rows, lat, lon) に変換する。"""
+    def numbers_after(marker):
+        body = text.split(marker, 1)[1].split("\n", 1)[1].split("\n\n", 1)[0]
+        return [float(v) for v in body.replace("\n", ",").split(",") if v.strip()]
+
+    values = [
+        float(line.split(",", 1)[1])
+        for line in text.split("sst.sst[", 1)[1].split("\n\n", 1)[0].split("\n")[1:]
+        if "," in line
+    ]
+    times = numbers_after("sst.time[")
+    if len(values) != len(times):
+        raise ValueError("OPeNDAP 応答の件数が一致しません")
+    epoch = date(1800, 1, 1)
+    rows = [
+        [(epoch + timedelta(days=int(t))).isoformat(), round(v, 2)]
+        for t, v in zip(times, values) if -5.0 < v < 50.0
+    ]
+    return rows, numbers_after("sst.lat[")[0], numbers_after("sst.lon[")[0]
+
+
+def fill_missing_days(source_id, plant, records, lat, lon, today, deadline=None):
+    """ERDDAP 側に存在しない日を NOAA PSL の年別ファイル（同じ OISST v2.1）で補う。
+
+    既存の値は上書きしない。補えなかった日はそのまま欠測として残す。
+    """
+    template = DATA_SOURCES[source_id].get("gap_fill_opendap")
+    if not template or lat is None or lon is None:
+        return {}
+    by_year = {}
+    for d in find_missing_days(records, (today - timedelta(days=60)).isoformat()):
+        by_year.setdefault(int(d[:4]), set()).add(d)
+    lat_idx = round((lat + 89.875) / 0.25)
+    lon_idx = round((to360(lon) - 0.125) / 0.25)
+    filled = {}
+    for year, days in sorted(by_year.items()):
+        if deadline is not None and time.monotonic() >= deadline:
+            break
+        base = template.format(year=year)
+        try:
+            with _SOURCE_SEMAPHORES["sst"]:
+                if year not in _OPENDAP_CACHE:
+                    dds = open_text(f"{base}.dds")
+                    _OPENDAP_CACHE[year] = int(dds.split("time[time = ", 1)[1].split("]", 1)[0])
+                last = _OPENDAP_CACHE[year] - 1
+                query = f"sst[0:1:{last}][{lat_idx}:1:{lat_idx}][{lon_idx}:1:{lon_idx}]"
+                rows, got_lat, got_lon = parse_opendap_series(open_text(f"{base}.ascii?{query}"))
+            if abs(got_lat - lat) > 1e-3 or abs(got_lon - to360(lon)) > 1e-3:
+                raise ValueError(f"格子点が一致しません ({got_lat}, {got_lon})")
+            filled.update({d: v for d, v in rows if d in days})
+        except Exception as e:
+            log(f"  [WARN] {plant['name']} ({source_id}) {year}年の欠測補完に失敗: {type(e).__name__}: {str(e)[:120]}")
+    if filled:
+        log(f"  [{source_id}] {plant['name']} 欠測 {len(filled)}日 を NOAA PSL で補完しました")
+    return filled
+
+
 def plan_plant_task(source_id, plant, force_full=False):
     """既存データの有無を調べ、差分更新(priority=0) か 初回全期間(priority=1/2) かを判定する。"""
     source = DATA_SOURCES[source_id]
@@ -871,6 +957,10 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
             log(f"  [WARN] {plant['name']} ({source_id}): 新しい格子点の全期間取得が未完了のため、既存データを維持します。")
             return False, False, hit_deadline
 
+    # ERDDAP に存在しない過去の欠測日を別サーバーで補う（失敗しても通常更新の成否には影響させない）
+    if not hit_deadline and records:
+        records.update(fill_missing_days(source_id, plant, records, actual_lat, actual_lon, today, deadline))
+
     # 3. OISST等、確定版に遅延があるデータソースは直近のみ NRT 速報版で補完（確定値は上書きしない）
     if not hit_deadline and records and DATA_SOURCES[source_id].get("nrt_endpoints"):
         nrt_lat = actual_lat if actual_lat is not None else query_lat
@@ -895,10 +985,11 @@ def update_one(source_id, plant, force_full=False, delay=0.3, deadline=None):
     return total_new > 0 and not all_failed, changed, hit_deadline
 
 
-def compute_summary_stats(records):
+def compute_summary_stats(records, clim_base):
     """全地点サマリー一覧・平年差表示用の統計値を事前計算する。
-    平年値は「最新年より前の全年・同じ月日の前後3日（7日間窓）」の平均で算出する。
+    平年値は「基準期間 clim_base の各年・同じ通日の前後3日（7日間窓）」の平均で算出する。
     """
+    records = {d: v for d, v in records.items() if v >= SUSPECT_BELOW_C}
     if not records:
         return {}
     sorted_dates = sorted(records.keys())
@@ -919,13 +1010,13 @@ def compute_summary_stats(records):
             best_diff = abs((d_dt - target_dt).days)
             delta7 = round(latest_val - records[d_iso], 2)
 
-    # 平年値（最新年を除く過去全年の同じ通日 ±3日平均）
+    # 平年値（基準期間の同じ通日 ±3日平均）
     latest_doy = latest_dt.timetuple().tm_yday
     clim_vals = []
     clim_years = set()
     for d_iso, val in records.items():
         y = int(d_iso[:4])
-        if y >= latest_dt.year:
+        if not clim_base[0] <= y <= clim_base[1]:
             continue
         doy = date.fromisoformat(d_iso).timetuple().tm_yday
         diff = abs(doy - latest_doy)
@@ -957,6 +1048,8 @@ def build_manifest(plants, force_update_timestamp=False):
             "shortLabel": cfg["short_label"],
             "datasetStart": cfg["dataset_start"],
             "resolutionDeg": cfg["resolution_deg"],
+            "climBase": list(cfg["clim_base"]),
+            "suspectBelow": SUSPECT_BELOW_C,
         }
         for sid, cfg in DATA_SOURCES.items()
     ]
@@ -1010,7 +1103,7 @@ def build_manifest(plants, force_update_timestamp=False):
                 cfg, plant["lat"], plant["lon"], actual_lat, actual_lon,
                 overridden=grid_point_override(sid, plant) == (actual_lat, actual_lon),
             )
-            summary = compute_summary_stats(records)
+            summary = compute_summary_stats(records, cfg["clim_base"])
             src_info = {
                 "startDate": start_d,
                 "endDate": end_d,
