@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T00:01:31Z",
-  "generatedAtJst": "2026-12-22 09:01 JST",
+  "generatedAt": "2026-12-22T00:40:28Z",
+  "generatedAtJst": "2026-12-22 09:40 JST",
   "defaultSource": "oisst",
   "sources": [
     {
@@ -8,14 +8,24 @@
       "label": "NOAA OISST v2.1（0.25度グリッド, 1981年9月〜）",
       "shortLabel": "NOAA OISST v2.1",
       "datasetStart": "1981-09-01",
-      "resolutionDeg": 0.25
+      "resolutionDeg": 0.25,
+      "climBase": [
+        1991,
+        2020
+      ],
+      "suspectBelow": 0.0
     },
     {
       "id": "mur",
       "label": "GHRSST MUR（0.01度=約1kmグリッド, 2002年6月〜）",
       "shortLabel": "GHRSST MUR",
       "datasetStart": "2002-06-01",
-      "resolutionDeg": 0.01
+      "resolutionDeg": 0.01,
+      "climBase": [
+        2003,
+        2020
+      ],
+      "suspectBelow": 0.0
     }
   ],
   "latestBySource": {
@@ -34,7 +44,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 43.125,
@@ -43,9 +53,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 10.31,
           "delta7": -1.57,
-          "climatology": 9.36,
-          "anomaly": 0.95,
-          "climPeriod": "1981-2025",
+          "climatology": 9.23,
+          "anomaly": 1.08,
+          "climPeriod": "1991-2020",
           "relocatedNote": "指定地点（43.0311, 140.5051）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（43.1250, 140.3750）のデータを代わりに使用しています。"
         },
         "mur": {
@@ -60,9 +70,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 2.8,
           "delta7": -5.04,
-          "climatology": 8.25,
-          "anomaly": -5.45,
-          "climPeriod": "2002-2025"
+          "climatology": 8.36,
+          "anomaly": -5.56,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -77,7 +87,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15350,
+          "count": 16546,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 41.125,
@@ -86,9 +96,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 12.35,
           "delta7": -1.62,
-          "climatology": 11.89,
-          "anomaly": 0.46,
-          "climPeriod": "1981-2025",
+          "climatology": 11.91,
+          "anomaly": 0.44,
+          "climPeriod": "1991-2020",
           "relocatedNote": "指定地点（41.1875, 141.3839）の格子点には海洋データがないため、同じ海域に面した格子点（41.1250, 141.6250）を指定して使用しています。"
         },
         "mur": {
@@ -103,9 +113,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 8.24,
           "delta7": -2.83,
-          "climatology": 11.98,
-          "anomaly": -3.74,
-          "climPeriod": "2002-2025"
+          "climatology": 12.14,
+          "anomaly": -3.89,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -120,7 +130,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 38.375,
@@ -129,9 +139,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 12.07,
           "delta7": -1.66,
-          "climatology": 13.42,
-          "anomaly": -1.35,
-          "climPeriod": "1981-2025"
+          "climatology": 13.36,
+          "anomaly": -1.29,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -145,9 +155,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 12.34,
           "delta7": -0.34,
-          "climatology": 13.18,
-          "anomaly": -0.84,
-          "climPeriod": "2002-2025"
+          "climatology": 12.78,
+          "anomaly": -0.44,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -162,7 +172,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
@@ -171,9 +181,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.0,
           "delta7": -1.2,
-          "climatology": 14.68,
-          "anomaly": 0.32,
-          "climPeriod": "1981-2025"
+          "climatology": 14.61,
+          "anomaly": 0.39,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -187,9 +197,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 14.23,
           "delta7": -0.9,
-          "climatology": 14.19,
-          "anomaly": 0.04,
-          "climPeriod": "2002-2025"
+          "climatology": 13.93,
+          "anomaly": 0.3,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -204,7 +214,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
@@ -213,9 +223,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.0,
           "delta7": -1.2,
-          "climatology": 14.68,
-          "anomaly": 0.32,
-          "climPeriod": "1981-2025"
+          "climatology": 14.61,
+          "anomaly": 0.39,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -229,9 +239,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 14.43,
           "delta7": -1.1,
-          "climatology": 14.36,
-          "anomaly": 0.07,
-          "climPeriod": "2002-2025"
+          "climatology": 14.11,
+          "anomaly": 0.32,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -246,7 +256,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 36.375,
@@ -255,9 +265,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.3,
           "delta7": -0.3,
-          "climatology": 16.15,
-          "anomaly": -0.85,
-          "climPeriod": "1981-2025"
+          "climatology": 16.19,
+          "anomaly": -0.89,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -271,9 +281,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.89,
           "delta7": -2.75,
-          "climatology": 15.38,
-          "anomaly": 0.51,
-          "climPeriod": "2002-2025"
+          "climatology": 15.18,
+          "anomaly": 0.71,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -288,7 +298,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.375,
@@ -297,9 +307,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.73,
           "delta7": -1.29,
-          "climatology": 14.8,
-          "anomaly": 0.93,
-          "climPeriod": "1981-2025"
+          "climatology": 14.79,
+          "anomaly": 0.94,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -315,7 +325,7 @@
           "delta7": -2.37,
           "climatology": 14.71,
           "anomaly": -0.82,
-          "climPeriod": "2002-2025",
+          "climPeriod": "2003-2020",
           "relocatedNote": "指定地点（37.4292, 138.6017）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（37.4300, 138.5800）のデータを代わりに使用しています。"
         }
       }
@@ -331,7 +341,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 37.125,
@@ -340,9 +350,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 15.96,
           "delta7": -1.58,
-          "climatology": 15.39,
-          "anomaly": 0.57,
-          "climPeriod": "1981-2025"
+          "climatology": 15.26,
+          "anomaly": 0.7,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -356,9 +366,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 14.54,
           "delta7": -1.93,
-          "climatology": 15.45,
-          "anomaly": -0.91,
-          "climPeriod": "2002-2025"
+          "climatology": 15.47,
+          "anomaly": -0.93,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -373,7 +383,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 34.625,
@@ -382,9 +392,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 21.43,
           "delta7": 1.19,
-          "climatology": 18.29,
-          "anomaly": 3.14,
-          "climPeriod": "1981-2025"
+          "climatology": 18.27,
+          "anomaly": 3.16,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -398,9 +408,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 18.15,
           "delta7": -2.04,
-          "climatology": 17.75,
-          "anomaly": 0.4,
-          "climPeriod": "2002-2025"
+          "climatology": 17.67,
+          "anomaly": 0.48,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -415,7 +425,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
@@ -424,9 +434,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.85,
           "delta7": -1.04,
-          "climatology": 15.81,
-          "anomaly": 1.04,
-          "climPeriod": "1981-2025",
+          "climatology": 15.66,
+          "anomaly": 1.19,
+          "climPeriod": "1991-2020",
           "relocatedNote": "指定地点（35.7473, 136.0248）は海洋データが常に欠測（陸地や内湾に近いため）でしたので、近隣の海上地点（35.6250, 135.8750）のデータを代わりに使用しています。"
         },
         "mur": {
@@ -441,9 +451,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.67,
           "delta7": -0.77,
-          "climatology": 15.65,
-          "anomaly": 1.02,
-          "climPeriod": "2002-2025"
+          "climatology": 15.55,
+          "anomaly": 1.12,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -458,7 +468,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
@@ -467,9 +477,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.85,
           "delta7": -1.04,
-          "climatology": 15.81,
-          "anomaly": 1.04,
-          "climPeriod": "1981-2025"
+          "climatology": 15.66,
+          "anomaly": 1.19,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -483,9 +493,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.63,
           "delta7": -0.83,
-          "climatology": 15.68,
-          "anomaly": 0.95,
-          "climPeriod": "2002-2025"
+          "climatology": 15.56,
+          "anomaly": 1.06,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -500,7 +510,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
@@ -509,9 +519,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.79,
           "delta7": -1.07,
-          "climatology": 15.85,
-          "anomaly": 0.94,
-          "climPeriod": "1981-2025"
+          "climatology": 15.71,
+          "anomaly": 1.08,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -525,9 +535,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 17.05,
           "delta7": -0.54,
-          "climatology": 15.65,
-          "anomaly": 1.4,
-          "climPeriod": "2002-2025"
+          "climatology": 15.53,
+          "anomaly": 1.52,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -542,7 +552,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
@@ -551,9 +561,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.79,
           "delta7": -1.07,
-          "climatology": 15.85,
-          "anomaly": 0.94,
-          "climPeriod": "1981-2025"
+          "climatology": 15.71,
+          "anomaly": 1.08,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -567,9 +577,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 17.08,
           "delta7": -0.61,
-          "climatology": 15.62,
-          "anomaly": 1.46,
-          "climPeriod": "2002-2025"
+          "climatology": 15.51,
+          "anomaly": 1.57,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -584,7 +594,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15353,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 35.625,
@@ -593,9 +603,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 17.56,
           "delta7": -1.46,
-          "climatology": 16.49,
-          "anomaly": 1.07,
-          "climPeriod": "1981-2025"
+          "climatology": 16.37,
+          "anomaly": 1.19,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -609,9 +619,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 16.41,
           "delta7": -2.18,
-          "climatology": 16.59,
-          "anomaly": -0.18,
-          "climPeriod": "2002-2025"
+          "climatology": 16.58,
+          "anomaly": -0.17,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -626,7 +636,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.375,
@@ -635,9 +645,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 18.6,
           "delta7": -1.41,
-          "climatology": 17.68,
-          "anomaly": 0.92,
-          "climPeriod": "1981-2025"
+          "climatology": 17.8,
+          "anomaly": 0.8,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -651,9 +661,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 18.52,
           "delta7": -0.45,
-          "climatology": 17.6,
-          "anomaly": 0.92,
-          "climPeriod": "2002-2025"
+          "climatology": 17.55,
+          "anomaly": 0.97,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -668,7 +678,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 33.625,
@@ -677,9 +687,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 17.67,
           "delta7": -1.9,
-          "climatology": 17.61,
-          "anomaly": 0.06,
-          "climPeriod": "1981-2025"
+          "climatology": 17.64,
+          "anomaly": 0.03,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -693,9 +703,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 18.61,
           "delta7": -1.16,
-          "climatology": 17.48,
-          "anomaly": 1.13,
-          "climPeriod": "2002-2025"
+          "climatology": 17.44,
+          "anomaly": 1.17,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -710,7 +720,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 31.875,
@@ -719,9 +729,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 19.73,
           "delta7": -0.79,
-          "climatology": 19.21,
-          "anomaly": 0.52,
-          "climPeriod": "1981-2025"
+          "climatology": 19.33,
+          "anomaly": 0.4,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -735,9 +745,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 20.62,
           "delta7": 0.37,
-          "climatology": 19.24,
-          "anomaly": 1.38,
-          "climPeriod": "2002-2025"
+          "climatology": 19.17,
+          "anomaly": 1.45,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -752,7 +762,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 41.625,
@@ -761,9 +771,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 12.66,
           "delta7": -2.45,
-          "climatology": 11.78,
-          "anomaly": 0.88,
-          "climPeriod": "1981-2025"
+          "climatology": 11.9,
+          "anomaly": 0.76,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -777,9 +787,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 4.42,
           "delta7": -6.21,
-          "climatology": 11.93,
-          "anomaly": -7.51,
-          "climPeriod": "2002-2025"
+          "climatology": 12.02,
+          "anomaly": -7.6,
+          "climPeriod": "2003-2020"
         }
       }
     },
@@ -794,7 +804,7 @@
         "oisst": {
           "startDate": "1981-09-01",
           "endDate": "2026-12-20",
-          "count": 15351,
+          "count": 16547,
           "hasHistory": true,
           "hasRecent": true,
           "actualLat": 21.875,
@@ -803,9 +813,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 27.13,
           "delta7": 0.34,
-          "climatology": 25.03,
-          "anomaly": 2.1,
-          "climPeriod": "1981-2025"
+          "climatology": 25.02,
+          "anomaly": 2.11,
+          "climPeriod": "1991-2020"
         },
         "mur": {
           "startDate": "2002-06-01",
@@ -819,9 +829,9 @@
           "latestDate": "2026-12-20",
           "latestValue": 27.22,
           "delta7": 0.69,
-          "climatology": 24.98,
-          "anomaly": 2.24,
-          "climPeriod": "2002-2025"
+          "climatology": 24.74,
+          "anomaly": 2.49,
+          "climPeriod": "2003-2020"
         }
       }
     }
