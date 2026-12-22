@@ -53,15 +53,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          # 順番待ちの間に前の実行がデータをコミットしていても衝突しないよう、
+          # トリガー時点ではなく実行開始時点の main から始める
+          ref: main
+          fetch-depth: 0
 
       - name: Determine whether to fetch SST data
         id: check
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
           if [ "${{ github.event_name }}" != "push" ]; then
             echo "run_fetch=true" >> "$GITHUB_OUTPUT"
           else
-            CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "plants.json")
+            CHANGED=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null || echo "plants.json")
             echo "Changed files: $CHANGED"
             if echo "$CHANGED" | grep -qE '^(plants\.json|scripts/fetch_sst\.py|\.github/workflows/update-sst\.yml)$'; then
               echo "run_fetch=true" >> "$GITHUB_OUTPUT"
